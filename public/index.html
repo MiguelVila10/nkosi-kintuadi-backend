@@ -1,0 +1,4805 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Nkosi Kintuadi</title>
+    <meta name="description" content="Nkosi Kintuadi — Provador virtual de camisetas para as coleções Otaku, Legacy e Faith." />
+    <meta property="og:title" content="Nkosi Kintuadi" />
+    <meta property="og:description" content="Nkosi Kintuadi — Provador virtual de camisetas para as coleções Otaku, Legacy e Faith." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/archivo/v25/k3k6o8UDI-1M0wlSV9XAw6lQkqWY8Q8EsJaRE-NWIDdgffTTtDRZ9xdp.woff2" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url("https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2") format("woff2");
+      }
+
+      @font-face {
+        font-family: "Archivo";
+        font-style: normal;
+        font-weight: 800;
+        font-stretch: 125%;
+        font-display: swap;
+        src: url("https://fonts.gstatic.com/s/archivo/v25/k3k6o8UDI-1M0wlSV9XAw6lQkqWY8Q8EsJaRE-NWIDdgffTTtDRZ9xdp.woff2") format("woff2");
+      }
+
+      :root {
+        --bg: #DEE4E8;
+        --nav: #F5F7F8;
+        --ink: #18222D;
+        --muted: #56616A;
+        --white: #FFFFFF;
+        --nav-border: rgba(24, 34, 45, 0.06);
+        --line: rgba(24, 34, 45, 0.12);
+        --dash-idle: rgba(24, 34, 45, 0.22);
+        --scroller-track: rgba(24, 34, 45, 0.10);
+        --u: min(calc(100vw / 1440), calc(100vh / 900));
+        --print-scale: 1;
+        --print-y: 0px;
+        --print-opacity: 0.96;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .hero {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--bg);
+        touch-action: none;
+      }
+
+      /* Full-viewport studio model plates (2048x1360) */
+      .plates {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 2048px;
+        height: 1360px;
+        transform-origin: 0 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      .plate-base {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 2048px;
+        height: 1360px;
+        object-fit: cover;
+        object-position: center center;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+        z-index: 0;
+      }
+
+      .plate-base.custom {
+        object-fit: contain;
+        object-position: center center;
+      }
+
+      /* Photorealistic masked t-shirt recolor layer (true RGBA alpha mask + normalized cotton folds) */
+      .shirt-tint {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 2048px;
+        height: 1360px;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        isolation: isolate;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        mask-mode: alpha;
+      }
+
+      .shirt-tint.active {
+        opacity: 1;
+      }
+
+      .shirt-tint-color {
+        position: absolute;
+        inset: 0;
+        background-color: var(--shirt-hex, #171a1f);
+      }
+
+      .shirt-tint-folds {
+        position: absolute;
+        inset: 0;
+        width: 2048px;
+        height: 1360px;
+        object-fit: cover;
+        object-position: center center;
+        display: block;
+        filter: brightness(var(--shade-bright, 1.05));
+        mix-blend-mode: multiply;
+        opacity: 1;
+      }
+
+      /* Measured chest print zone directly on the active size model's tee */
+      .chest-stage {
+        position: absolute;
+        left: 896px;
+        top: 639px;
+        width: 252px;
+        height: 365px;
+        z-index: 2;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.25s ease;
+      }
+
+      .chest-stage.hidden-compat {
+        opacity: 0;
+      }
+
+      .worn-print {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        z-index: 1;
+        transform-origin: center center;
+        will-change: opacity, transform;
+      }
+
+      .worn-print.on {
+        opacity: var(--item-opacity, 0.96);
+      }
+
+      .worn-print img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+        filter: contrast(1.03) brightness(0.97);
+      }
+
+      .worn-card {
+        width: 210px;
+        height: 260px;
+        margin-top: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 16px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      .worn-card-sub {
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.56);
+      }
+
+      .worn-card-rule {
+        width: 30px;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.3);
+        margin: 12px 0;
+      }
+
+      .worn-card-title {
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-stretch: 125%;
+        font-size: 18px;
+        line-height: 1.12;
+        text-transform: uppercase;
+        word-break: break-word;
+      }
+
+      /* Navigation */
+      .nav {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: max(calc(44 * var(--u)), 40px);
+        background: var(--nav);
+        border-bottom: 1px solid var(--nav-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 max(calc(19 * var(--u)), 14px);
+        z-index: 8;
+      }
+
+      .nav-left {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .nav-collections {
+        display: inline-flex;
+        align-items: center;
+        gap: max(calc(8 * var(--u)), 6px);
+        color: var(--ink);
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: max(calc(14.5 * var(--u)), 13px);
+        letter-spacing: -0.005em;
+        line-height: 1;
+        white-space: nowrap;
+        background: none;
+        border: 0;
+        padding: 6px 0;
+        cursor: pointer;
+      }
+
+      .nav-collections svg {
+        width: max(calc(10 * var(--u)), 9px);
+        height: max(calc(10 * var(--u)), 9px);
+        display: block;
+        transition: transform 0.2s ease;
+      }
+
+      .nav-collections[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+      }
+
+      .collections-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 248px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        box-shadow: 0 12px 32px rgba(24, 34, 45, 0.12);
+        padding: 6px;
+        display: none;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 12;
+      }
+
+      .collections-menu.open {
+        display: flex;
+      }
+
+      .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 9px 10px;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font-family: "Inter", sans-serif;
+        font-size: 13px;
+        font-weight: 400;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 0.15s ease;
+      }
+
+      .menu-item:hover,
+      .menu-item.active {
+        background: var(--nav);
+      }
+
+      .menu-item.active {
+        font-weight: 500;
+      }
+
+      .menu-count {
+        font-size: 11.5px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .menu-divider {
+        height: 1px;
+        background: var(--nav-border);
+        margin: 4px 6px;
+      }
+
+      .wordmark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-stretch: 125%;
+        font-size: max(calc(17.5 * var(--u)), 14px);
+        letter-spacing: 0.02em;
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--ink);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: max(calc(24 * var(--u)), 16px);
+      }
+
+      .icon-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: max(calc(22 * var(--u)), 20px);
+        height: max(calc(22 * var(--u)), 20px);
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .icon-btn svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .bag-badge {
+        position: absolute;
+        right: calc(-9 * var(--u));
+        top: calc(-8 * var(--u));
+        width: max(calc(15 * var(--u)), 14px);
+        height: max(calc(15 * var(--u)), 14px);
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--white);
+        border: 1.5px solid var(--nav);
+        box-sizing: content-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: max(calc(9.5 * var(--u)), 9px);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Left Copy Column */
+      .copy {
+        position: absolute;
+        left: calc(42 * var(--u));
+        top: calc(50vh - 183 * var(--u));
+        z-index: 4;
+        pointer-events: auto;
+        max-width: calc(440 * var(--u));
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: calc(8 * var(--u));
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: calc(11.4 * var(--u));
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+        line-height: 1;
+        margin: 0;
+        white-space: nowrap;
+      }
+
+      .mask {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .title-mask {
+        margin-top: calc(16 * var(--u));
+      }
+
+      .product-title {
+        position: relative;
+        margin: 0;
+        font-weight: 400;
+        font-size: calc(40 * var(--u));
+        letter-spacing: -0.022em;
+        line-height: 1.08;
+        white-space: normal;
+        overflow-wrap: break-word;
+        color: var(--ink);
+      }
+
+      .product-title > span,
+      .price-mask > span {
+        display: block;
+        will-change: transform;
+      }
+
+      .price-mask {
+        margin-top: calc(12 * var(--u));
+        font-weight: 400;
+        font-size: calc(25.5 * var(--u));
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        color: var(--ink);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .copy-actions {
+        margin-top: calc(26 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+      }
+
+      .shop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(12 * var(--u));
+        height: calc(42 * var(--u));
+        padding: 0 calc(20 * var(--u));
+        border: 1px solid var(--ink);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink);
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: calc(14.5 * var(--u));
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 0.3s ease, color 0.3s ease;
+      }
+
+      .shop-btn:hover {
+        background: var(--ink);
+        color: var(--white);
+      }
+
+      .shop-btn svg,
+      .drag-hint svg {
+        width: calc(15 * var(--u));
+        height: calc(15 * var(--u));
+        display: block;
+        flex-shrink: 0;
+      }
+
+      /* Clean unboxed sub-brand links */
+      .sub-nav {
+        margin-top: calc(22 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(16 * var(--u));
+        flex-wrap: nowrap;
+      }
+
+      .sub-link {
+        border: 0;
+        background: none;
+        padding: 0 0 3px 0;
+        font-family: "Inter", sans-serif;
+        font-size: max(calc(12.5 * var(--u)), 11.5px);
+        font-weight: 400;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 1px solid transparent;
+        white-space: nowrap;
+        transition: color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .sub-link:hover {
+        color: var(--ink);
+      }
+
+      .sub-link.active {
+        color: var(--ink);
+        font-weight: 500;
+        border-bottom-color: var(--ink);
+      }
+
+      /* Clean editorial size & color selectors */
+      .variant-controls {
+        margin-top: calc(18 * var(--u));
+        display: flex;
+        flex-direction: column;
+        gap: calc(11 * var(--u));
+      }
+
+      .variant-row {
+        display: flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+        flex-wrap: wrap;
+      }
+
+      .variant-label {
+        font-size: max(calc(10.5 * var(--u)), 10px);
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        min-width: max(calc(46 * var(--u)), 42px);
+      }
+
+      .size-row {
+        display: flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+      }
+
+      .size-btn {
+        border: 0;
+        background: none;
+        padding: 0 0 2px 0;
+        font-family: "Inter", sans-serif;
+        font-size: max(calc(12 * var(--u)), 11px);
+        font-weight: 400;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 1.5px solid transparent;
+        transition: color 0.18s ease, border-color 0.18s ease;
+      }
+
+      .size-btn:hover {
+        color: var(--ink);
+      }
+
+      .size-btn.active {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--ink);
+      }
+
+      .color-row {
+        display: flex;
+        align-items: center;
+        gap: max(calc(7 * var(--u)), 6px);
+      }
+
+      .color-swatch {
+        position: relative;
+        width: max(calc(18 * var(--u)), 17px);
+        height: max(calc(18 * var(--u)), 17px);
+        border-radius: 50%;
+        border: 1px solid rgba(25, 29, 36, 0.28);
+        cursor: pointer;
+        padding: 0;
+        background: var(--sw-hex);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .color-swatch:hover {
+        transform: scale(1.12);
+      }
+
+      .color-swatch.active {
+        box-shadow: 0 0 0 2px #dce4ea, 0 0 0 3.5px var(--ink);
+      }
+
+      .color-swatch.locked::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 1px;
+        background: rgba(25, 29, 36, 0.55);
+        transform: translate(-50%, -50%) rotate(-45deg);
+      }
+
+      .compat-note {
+        font-size: max(calc(11 * var(--u)), 10.5px);
+        line-height: 1.35;
+        color: var(--muted);
+        max-width: max(calc(240 * var(--u)), 210px);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .compat-note.warn {
+        color: #7c1f24;
+        font-weight: 500;
+      }
+
+      .compat-reset {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        color: var(--ink);
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      /* Floating transparent artwork rail (ghost-packshot style) */
+      .rail {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .packshot {
+        position: absolute;
+        pointer-events: auto;
+        cursor: pointer;
+        will-change: transform, opacity;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .packshot.has-print img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+        filter: drop-shadow(0 14px 24px rgba(24, 34, 45, 0.16));
+      }
+
+      .flyer {
+        position: absolute;
+        pointer-events: none;
+        transform-origin: center center;
+        z-index: 5;
+        will-change: transform, opacity;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .flyer img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        filter: drop-shadow(0 16px 28px rgba(24, 34, 45, 0.18));
+      }
+
+      .rail-placeholder {
+        width: 100%;
+        height: 100%;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: rgba(245, 247, 248, 0.85);
+        border: 1px solid rgba(24, 34, 45, 0.08);
+        color: var(--ink);
+        text-align: left;
+      }
+
+      .rail-ph-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .rail-ph-mid {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .rail-ph-title {
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-stretch: 125%;
+        font-size: clamp(11px, calc(16 * var(--u)), 18px);
+        line-height: 1.1;
+        text-transform: uppercase;
+        word-break: break-word;
+      }
+
+      .rail-ph-file {
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .rail-ph-bot {
+        font-size: 10px;
+        color: var(--muted);
+        border-top: 1px solid rgba(24, 34, 45, 0.08);
+        padding-top: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Pagination */
+      .pagination {
+        position: absolute;
+        left: calc(100vw - 393 * var(--u));
+        top: calc(50vh + 190 * var(--u));
+        display: flex;
+        align-items: center;
+        gap: calc(10 * var(--u));
+        z-index: 3;
+      }
+
+      .page-counter {
+        font-size: max(calc(11.5 * var(--u)), 11px);
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .page-track {
+        position: relative;
+        width: calc(120 * var(--u));
+        height: 2px;
+        background: var(--dash-idle);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .page-fill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        background: var(--ink);
+        border-radius: 2px;
+        transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+
+      .dash-group {
+        display: flex;
+        align-items: center;
+        gap: calc(5 * var(--u));
+      }
+
+      .dash {
+        width: calc(5 * var(--u));
+        height: calc(2 * var(--u));
+        border-radius: 2px;
+        background: var(--dash-idle);
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        position: relative;
+        transition: width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), background-color 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+
+      .dash::after {
+        content: "";
+        position: absolute;
+        inset: -8px -2px;
+      }
+
+      .dash.active {
+        width: calc(20 * var(--u));
+        background: var(--ink);
+      }
+
+      /* Decorative Right-Edge Indicator */
+      .scroller-track {
+        position: absolute;
+        right: calc(17 * var(--u));
+        top: calc(50vh - 234 * var(--u));
+        width: calc(3 * var(--u));
+        height: calc(69 * var(--u));
+        border-radius: 3px;
+        background: var(--scroller-track);
+        z-index: 3;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .scroller-thumb {
+        width: 100%;
+        height: 50%;
+        border-radius: 3px;
+        background: var(--ink);
+      }
+
+      /* Cart Pill */
+      .cart-pill {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(52 * var(--u));
+        width: calc(474 * var(--u));
+        height: calc(60 * var(--u));
+        background: var(--white);
+        border-radius: calc(10 * var(--u));
+        box-shadow: 0 calc(6 * var(--u)) calc(24 * var(--u)) rgba(24, 34, 45, 0.08),
+          0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(24, 34, 45, 0.05);
+        display: flex;
+        align-items: center;
+        padding: 0 calc(10 * var(--u)) 0 calc(12 * var(--u));
+        z-index: 6;
+      }
+
+      .pill-thumb {
+        width: calc(42 * var(--u));
+        height: calc(42 * var(--u));
+        border-radius: calc(4 * var(--u));
+        flex-shrink: 0;
+        position: relative;
+        overflow: hidden;
+        background: var(--nav);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        will-change: opacity;
+        font-family: "Archivo", sans-serif;
+        font-weight: 800;
+        font-stretch: 125%;
+        font-size: calc(10 * var(--u));
+        color: var(--ink);
+        text-transform: uppercase;
+      }
+
+      .pill-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .pill-meta {
+        margin-left: calc(15 * var(--u));
+        flex: 1;
+        min-width: 0;
+        line-height: 1.25;
+        will-change: opacity;
+      }
+
+      .pill-name {
+        font-family: "Inter", sans-serif;
+        font-weight: 500;
+        font-size: calc(13 * var(--u));
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .pill-sub {
+        margin-top: calc(3 * var(--u));
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: calc(11.5 * var(--u));
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .pill-price {
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: calc(14 * var(--u));
+        color: var(--ink);
+        margin-right: calc(25 * var(--u));
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        will-change: opacity;
+      }
+
+      .add-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(9 * var(--u));
+        height: calc(40 * var(--u));
+        padding: 0 calc(15 * var(--u)) 0 calc(13 * var(--u));
+        background: var(--ink);
+        color: var(--white);
+        border: 0;
+        border-radius: calc(6 * var(--u));
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: calc(14 * var(--u));
+        line-height: 1;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+      }
+
+      .add-btn:hover {
+        opacity: 0.9;
+      }
+
+      .add-btn svg {
+        width: calc(14 * var(--u));
+        height: calc(14 * var(--u));
+        display: block;
+        flex-shrink: 0;
+      }
+
+      /* Drag Hint */
+      .drag-hint {
+        position: absolute;
+        right: calc(44 * var(--u));
+        bottom: calc(66 * var(--u));
+        display: inline-flex;
+        align-items: center;
+        gap: calc(12 * var(--u));
+        font-family: "Inter", sans-serif;
+        font-weight: 400;
+        font-size: calc(14.5 * var(--u));
+        line-height: 1;
+        color: var(--ink);
+        z-index: 4;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      /* Slide-over Drawers */
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(24, 34, 45, 0.28);
+        z-index: 15;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .drawer-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(440px, 100vw);
+        background: var(--white);
+        z-index: 16;
+        transform: translateX(100%);
+        transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+        display: flex;
+        flex-direction: column;
+        box-shadow: -12px 0 40px rgba(24, 34, 45, 0.14);
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .drawer.open {
+        transform: translateX(0);
+      }
+
+      .drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--nav-border);
+      }
+
+      .drawer-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .drawer-close {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px 20px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .panel-block {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--nav-border);
+      }
+
+      .panel-label {
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      .panel-desc {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .drop-zone {
+        border: 1px dashed rgba(24, 34, 45, 0.28);
+        background: var(--nav);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+      }
+
+      .drop-zone.dragover {
+        border-color: var(--ink);
+        background: #e8edf0;
+      }
+
+      .btn-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-primary {
+        height: 36px;
+        padding: 0 14px;
+        border: 0;
+        background: var(--ink);
+        color: var(--white);
+        font-family: "Inter", sans-serif;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn-secondary {
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        background: var(--white);
+        color: var(--ink);
+        font-family: "Inter", sans-serif;
+        font-size: 12.5px;
+        font-weight: 400;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--ink);
+      }
+
+      .drawer-body {
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+      }
+
+      .adj-target {
+        font-size: 12.5px;
+        color: var(--ink);
+        margin: 0;
+        line-height: 1.4;
+      }
+
+      .adj-target strong {
+        font-weight: 600;
+      }
+
+      .paper-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .paper-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        background: var(--white);
+        color: var(--ink);
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+      }
+
+      .paper-btn:hover {
+        border-color: var(--ink);
+      }
+
+      .paper-btn.active {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--white);
+      }
+
+      .paper-btn-name {
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .paper-btn-dim {
+        font-size: 10.5px;
+        opacity: 0.78;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+      }
+
+      .adj-measure {
+        font-size: 11.5px;
+        color: var(--muted);
+        background: var(--nav);
+        padding: 7px 10px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.35;
+      }
+
+      .slider-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .slider-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--ink);
+      }
+
+      .slider-row > span:first-child {
+        min-width: 58px;
+        flex-shrink: 0;
+      }
+
+      .slider-row input[type="range"] {
+        flex: 1;
+        min-width: 0;
+        accent-color: var(--ink);
+      }
+
+      .slider-val {
+        width: 52px;
+        text-align: right;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+
+      .filter-tabs {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid var(--nav-border);
+        padding-bottom: 8px;
+      }
+
+      .filter-tab {
+        border: 0;
+        background: none;
+        padding: 0 0 4px 0;
+        font-size: 12.5px;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 1.5px solid transparent;
+      }
+
+      .filter-tab.active {
+        color: var(--ink);
+        font-weight: 500;
+        border-bottom-color: var(--ink);
+      }
+
+      .asset-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .asset-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        padding: 8px;
+        background: var(--nav);
+      }
+
+      .asset-thumb {
+        width: 42px;
+        height: 54px;
+        background: #dde3e7;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-size: 9px;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .asset-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .asset-info {
+        flex: 1;
+        min-width: 130px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .asset-name {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .asset-file {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .asset-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        flex-shrink: 0;
+        max-width: 100%;
+      }
+
+      .asset-select {
+        height: 28px;
+        font-size: 11.5px;
+        font-family: "Inter", sans-serif;
+        color: var(--ink);
+        background: var(--white);
+        border: 1px solid var(--line);
+        padding: 0 4px;
+      }
+
+      .asset-btn {
+        height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        background: var(--white);
+        color: var(--ink);
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+
+      .asset-btn:hover {
+        border-color: var(--ink);
+      }
+
+      .upload-feedback {
+        font-size: 12px;
+        color: var(--ink);
+        min-height: 16px;
+      }
+
+      .bag-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--nav-border);
+      }
+
+      .bag-empty {
+        font-size: 13px;
+        color: var(--muted);
+        padding: 20px 0;
+      }
+
+      .bag-footer {
+        padding: 16px 20px;
+        border-top: 1px solid var(--nav-border);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bag-order-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+
+      .bag-order-row strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .bag-total-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 15px;
+      }
+
+      .wa-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 42px;
+        border-radius: 6px;
+        background: #178a47;
+        color: #fff;
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        letter-spacing: 0.01em;
+        transition: opacity 0.18s ease;
+      }
+
+      .wa-btn:hover {
+        opacity: 0.92;
+      }
+
+      .wa-btn.secondary {
+        height: 36px;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--nav-border);
+        font-weight: 500;
+      }
+
+      .wa-btn.disabled {
+        pointer-events: none;
+        opacity: 0.42;
+      }
+
+      .wa-share-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 38px;
+        border-radius: 6px;
+        border: 1px solid var(--ink);
+        background: var(--nav);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.18s ease, opacity 0.18s ease;
+      }
+
+      .wa-share-btn:hover {
+        background: #e5ecef;
+      }
+
+      .wa-share-btn:disabled {
+        opacity: 0.42;
+        cursor: default;
+        pointer-events: none;
+      }
+
+      .wa-hint {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.35;
+        color: var(--muted);
+        text-align: center;
+        min-height: 15px;
+      }
+
+      .wa-hint.ok {
+        color: #178a47;
+        font-weight: 500;
+      }
+
+      .bag-thumb-btn {
+        width: 52px;
+        height: 62px;
+        padding: 0;
+        border: 1px solid rgba(24, 34, 45, 0.1);
+        border-radius: 6px;
+        background: #dde3e7;
+        flex-shrink: 0;
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        color: var(--muted);
+        text-transform: uppercase;
+        transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+
+      .bag-thumb-btn:hover {
+        transform: scale(1.03);
+        border-color: var(--ink);
+      }
+
+      .bag-thumb-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+      }
+
+      .bag-clear-btn {
+        border: 0;
+        background: none;
+        padding: 4px 0 0;
+        font-size: 11.5px;
+        color: var(--muted);
+        cursor: pointer;
+        text-decoration: underline;
+        align-self: center;
+      }
+
+      .bag-clear-btn:hover {
+        color: var(--ink);
+      }
+
+      /* Full-size mockup preview modal */
+      .preview-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(15, 22, 30, 0.68);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+
+      .preview-modal.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .preview-modal-card {
+        width: min(440px, 100%);
+        max-height: calc(100vh - 36px);
+        background: var(--white);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+      }
+
+      .preview-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--nav-border);
+      }
+
+      .preview-modal-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+        margin: 0;
+      }
+
+      .preview-modal-img-wrap {
+        flex: 1;
+        min-height: 0;
+        background: #dce5ec;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        overflow: auto;
+      }
+
+      .preview-modal-img-wrap img {
+        max-width: 100%;
+        max-height: 62vh;
+        border-radius: 6px;
+        display: block;
+        box-shadow: 0 8px 24px rgba(24, 34, 45, 0.12);
+      }
+
+      .preview-modal-foot {
+        padding: 12px 14px;
+        border-top: 1px solid var(--nav-border);
+        display: flex;
+        gap: 8px;
+      }
+
+      .upload-compat-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+        font-size: 12px;
+        color: var(--ink);
+      }
+
+      .asset-compat-tag {
+        display: inline-block;
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      /* Loading Tile Reveal */
+      .reveal {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        pointer-events: none;
+      }
+
+      .reveal-tile {
+        background: var(--nav);
+        margin: -0.5px;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      select:focus-visible,
+      .packshot:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      /* Phone layout (< 820px) */
+      @media (max-width: 819px) {
+        :root {
+          --u: calc(100vw / 390);
+        }
+
+        .nav {
+          height: 52px;
+          padding: 0 14px;
+        }
+
+        .nav-collections {
+          font-size: 13px;
+          gap: 5px;
+        }
+
+        .nav-collections svg {
+          width: 9px;
+          height: 9px;
+        }
+
+        .wordmark {
+          font-size: clamp(12px, 3.5vw, 15px);
+          letter-spacing: 0.015em;
+        }
+
+        .nav-actions {
+          gap: 15px;
+        }
+
+        .icon-btn {
+          width: 20px;
+          height: 20px;
+        }
+
+        .bag-badge {
+          width: 14px;
+          height: 14px;
+          font-size: 9px;
+          right: -7px;
+          top: -7px;
+        }
+
+        .copy {
+          left: 20px;
+          right: 20px;
+          top: 68px;
+          max-width: none;
+        }
+
+        .eyebrow {
+          font-size: 10px;
+          gap: 6px;
+        }
+
+        .title-mask {
+          margin-top: 8px;
+        }
+
+        .product-title {
+          font-size: clamp(28px, 8.2vw, 38px);
+        }
+
+        .price-mask {
+          margin-top: 6px;
+          font-size: 18px;
+        }
+
+        .copy-actions {
+          margin-top: 12px;
+        }
+
+        .shop-btn {
+          height: 36px;
+          padding: 0 15px;
+          font-size: 13px;
+          gap: 9px;
+        }
+
+        .shop-btn svg {
+          width: 13px;
+          height: 13px;
+        }
+
+        .sub-nav {
+          margin-top: 12px;
+          gap: 14px;
+        }
+
+        .sub-link {
+          font-size: 12px;
+        }
+
+        .plates {
+          -webkit-mask-image:
+            linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
+            linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+          -webkit-mask-composite: source-in;
+          mask-image:
+            linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%),
+            linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+          mask-composite: intersect;
+        }
+
+        .pagination {
+          gap: 8px;
+        }
+
+        .page-track {
+          width: 66px;
+        }
+
+        .page-counter {
+          font-size: 10.5px;
+        }
+
+        .dash {
+          width: 5px;
+          height: 2px;
+        }
+
+        .dash.active {
+          width: 18px;
+        }
+
+        .scroller-track,
+        .drag-hint {
+          display: none;
+        }
+
+        .cart-pill {
+          left: 12px;
+          right: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+          width: auto;
+          height: 58px;
+          transform: none;
+          border-radius: 12px;
+          padding: 0 9px 0 10px;
+        }
+
+        .pill-thumb {
+          width: 40px;
+          height: 40px;
+          border-radius: 4px;
+          font-size: 10px;
+        }
+
+        .pill-meta {
+          margin-left: 11px;
+        }
+
+        .pill-name {
+          font-size: 12px;
+        }
+
+        .pill-sub {
+          font-size: 11px;
+          margin-top: 2px;
+        }
+
+        .pill-price {
+          font-size: 13px;
+          margin-right: 10px;
+        }
+
+        .add-btn {
+          height: 40px;
+          padding: 0 12px;
+          font-size: 12.5px;
+          border-radius: 8px;
+          gap: 6px;
+        }
+
+        .add-btn svg {
+          width: 13px;
+          height: 13px;
+        }
+
+        .reveal {
+          grid-template-columns: repeat(5, 1fr);
+          grid-template-rows: repeat(9, 1fr);
+        }
+      }
+
+      /* Tablet layout (820px – 1023px) */
+      @media (min-width: 820px) and (max-width: 1023px) {
+        .copy {
+          left: 24px;
+          max-width: 260px;
+        }
+        .product-title {
+          font-size: clamp(24px, 3.2vw, 32px);
+        }
+        .price-mask {
+          font-size: 19px;
+        }
+        .shop-btn {
+          height: 36px;
+          padding: 0 15px;
+          font-size: 13px;
+        }
+        .sub-nav {
+          gap: 12px;
+        }
+        .cart-pill {
+          width: min(440px, calc(100vw - 48px));
+          bottom: 28px;
+        }
+        .drag-hint {
+          display: none;
+        }
+      }
+
+      /* Small phones (<= 420px) */
+      @media (max-width: 420px) {
+        .copy {
+          left: 14px;
+          right: 14px;
+          top: 62px;
+        }
+        .product-title {
+          font-size: clamp(22px, 7vw, 28px);
+        }
+        .price-mask {
+          font-size: 16px;
+        }
+        .sub-nav {
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .variant-row {
+          gap: 8px;
+        }
+        .size-row {
+          gap: 8px;
+        }
+        .cart-pill {
+          left: 8px;
+          right: 8px;
+          height: 54px;
+          padding: 0 8px;
+        }
+        .pill-meta {
+          margin-left: 8px;
+        }
+        .pill-name {
+          font-size: 11px;
+        }
+        .pill-sub {
+          font-size: 10px;
+        }
+        .pill-price {
+          font-size: 11.5px;
+          margin-right: 7px;
+        }
+        .add-btn {
+          height: 36px;
+          padding: 0 10px;
+          font-size: 11.5px;
+        }
+        .paper-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      @media (max-width: 819px) {
+        .variant-controls {
+          margin-top: 10px;
+          gap: 7px;
+        }
+        .compat-note {
+          max-width: 240px;
+          font-size: 10px;
+        }
+        .drawer {
+          width: 100vw;
+        }
+        .drawer-body {
+          padding: 16px 14px 28px;
+        }
+        .asset-controls {
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .asset-select {
+          flex: 1;
+          min-width: 96px;
+        }
+      }
+
+      @media (max-width: 819px) and (max-height: 519px) {
+        .copy {
+          top: 56px;
+        }
+        .product-title {
+          font-size: 22px;
+        }
+        .price-mask {
+          font-size: 14px;
+        }
+        .shop-btn {
+          height: 30px;
+        }
+        .sub-nav,
+        .variant-controls {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .reveal {
+          display: none !important;
+        }
+        .dash,
+        .page-fill,
+        .shop-btn,
+        .add-btn,
+        .drawer,
+        .drawer-backdrop {
+          transition: none !important;
+        }
+      }
+    </style>
+  <style>[data-hide-upload]{display:none!important}</style>
+  </head>
+  <body>
+    <main class="hero" id="hero" aria-label="Nkosi Kintuadi Provador Virtual">
+      <!-- Original full-viewport studio model wearing tee + live chest print composite -->
+      <div class="plates" id="plates">
+        <img class="plate-base" id="plateBase" alt="Modelo afro-americano Nkosi Kintuadi em camiseta" decoding="async" referrerpolicy="no-referrer" />
+        <div class="shirt-tint" id="shirtTint" aria-hidden="true">
+          <div class="shirt-tint-color" id="shirtTintColor"></div>
+          <img class="shirt-tint-folds" id="shirtTintFolds" alt="" decoding="async" referrerpolicy="no-referrer" />
+        </div>
+        <div class="chest-stage" id="chestStage" aria-hidden="true"></div>
+      </div>
+
+      <header class="nav" role="banner">
+        <div class="nav-left">
+          <button class="nav-collections" type="button" id="collectionsBtn" aria-expanded="false" aria-controls="collectionsMenu">
+            <span>Coleções</span>
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3.5 l3 3 3-3" />
+            </svg>
+          </button>
+
+          <div class="collections-menu" id="collectionsMenu" role="menu">
+            <button class="menu-item active" type="button" role="menuitem" data-sub="all">
+              <span>Todas as peças</span>
+              <span class="menu-count" id="countAll">26</span>
+            </button>
+            <button class="menu-item" type="button" role="menuitem" data-sub="Otaku">
+              <span>Otaku</span>
+              <span class="menu-count" id="countOtaku">13</span>
+            </button>
+            <button class="menu-item" type="button" role="menuitem" data-sub="Legacy">
+              <span>Legacy</span>
+              <span class="menu-count" id="countLegacy">11</span>
+            </button>
+            <button class="menu-item" type="button" role="menuitem" data-sub="Faith">
+              <span>Faith</span>
+              <span class="menu-count" id="countFaith">2</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button class="menu-item" type="button" role="menuitem" id="openManagerFromMenu">
+              <span>Carregar mais estampas</span>
+              <span class="menu-count" id="uploadedRatio">26/26</span>
+            </button>
+          </div>
+        </div>
+
+        <a href="#top" class="wordmark" id="wordmark" aria-label="Nkosi Kintuadi">Nkosi Kintuadi</a>
+
+        <div class="nav-actions">
+          <button class="icon-btn" type="button" id="managerBtn" data-hide-upload aria-label="Carregar estampas e camiseta base" title="Carregar estampas e camiseta base">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4" />
+              <path d="M7.5 8.5L12 4l4.5 4.5" />
+              <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" id="navBagBtn" aria-label="Carrinho">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 8 h14 l-1 12.5 H6 z" />
+              <path d="M8.5 10 V6.8 a3.5 3.5 0 0 1 7 0 V10" />
+            </svg>
+            <span class="bag-badge" id="bagBadge">0</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="copy" aria-live="polite">
+        <p class="eyebrow" id="eyebrow">
+          <span>NKOSI KINTUADI</span>
+          <span aria-hidden="true">·</span>
+          <span id="eyebrowSub">OTAKU</span>
+        </p>
+        <div class="mask title-mask" id="titleMask">
+          <h1 class="product-title" id="titleHeading"><span>Itachi Uchiha</span></h1>
+        </div>
+        <div class="mask price-mask" id="priceMask">
+          <span id="priceSpan">10.000 Kz</span>
+        </div>
+        <div class="copy-actions">
+          <button class="shop-btn" type="button" id="shopBtn">
+            <span>Comprar</span>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 8 h11" />
+              <path d="M9 4 l4 4-4 4" />
+            </svg>
+          </button>
+        </div>
+        <nav class="sub-nav" id="subNav" aria-label="Submarcas Nkosi Kintuadi">
+          <button class="sub-link active" type="button" data-sub="all">Todas</button>
+          <button class="sub-link" type="button" data-sub="Otaku">Otaku</button>
+          <button class="sub-link" type="button" data-sub="Legacy">Legacy</button>
+          <button class="sub-link" type="button" data-sub="Faith">Faith</button>
+        </nav>
+
+        <div class="variant-controls" aria-label="Tamanho e cor da camiseta">
+          <div class="variant-row">
+            <span class="variant-label">Tam.</span>
+            <div class="size-row" id="sizeRow" role="radiogroup" aria-label="Tamanho da camiseta"></div>
+          </div>
+          <div class="variant-row">
+            <span class="variant-label">Cor</span>
+            <div class="color-row" id="colorRow" role="radiogroup" aria-label="Cor da camiseta"></div>
+          </div>
+          <div class="compat-note" id="compatNote">Cor: Preta · Compatível com todas as cores</div>
+        </div>
+      </section>
+
+      <div class="rail" id="rail" aria-label="Próximas estampas"></div>
+
+      <div class="pagination" id="pagination" aria-label="Navegação da coleção"></div>
+
+      <div class="scroller-track" aria-hidden="true">
+        <div class="scroller-thumb"></div>
+      </div>
+
+      <div class="cart-pill" id="cartPill" role="region" aria-label="Peça selecionada">
+        <div class="pill-thumb" id="pillThumb">OT</div>
+        <div class="pill-meta" id="pillMeta">
+          <div class="pill-name" id="pillName">Itachi Uchiha</div>
+          <div class="pill-sub" id="pillSub">Otaku · Preta · Tam. M</div>
+        </div>
+        <div class="pill-price" id="pillPrice">10.000 Kz</div>
+        <button class="add-btn" type="button" id="addBtn">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 5.5 h9 l-.7 8 h-7.6 z" />
+            <path d="M6 7 V4.6 a2 2 0 0 1 4 0 V7" />
+          </svg>
+          <span id="addBtnLabel">Adicionar</span>
+        </button>
+      </div>
+
+      <div class="drag-hint" aria-hidden="true">
+        <span>Drag to explore</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 8 h11" />
+          <path d="M9 4 l4 4-4 4" />
+        </svg>
+      </div>
+    </main>
+
+    <!-- Hidden file inputs -->
+    <input type="file" id="baseFileInput" accept="image/*" hidden />
+    <input type="file" id="batchFileInput" accept="image/*" multiple hidden />
+    <input type="file" id="singleFileInput" accept="image/*" hidden />
+
+    <!-- Drawer backdrop -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Image / Sub-collection Manager Drawer -->
+    <aside class="drawer" id="managerDrawer" aria-label="Carregar estampas Nkosi Kintuadi">
+      <div class="drawer-header">
+        <h2 class="drawer-title">Estampas — Nkosi Kintuadi</h2>
+        <button class="drawer-close" type="button" id="closeManagerBtn" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="panel-block">
+          <p class="panel-label">Camiseta Base do Modelo</p>
+          <p class="panel-desc">O modelo do estúdio está ativo com as estampas recortadas direto no peito da camiseta preta. Se preferir, envie outro modelo/base abaixo.</p>
+          <div class="btn-row">
+            <button class="btn-primary" type="button" id="uploadBaseBtn">Trocar foto base</button>
+            <button class="btn-secondary" type="button" id="resetBaseBtn">Restaurar modelo padrão</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <p class="panel-label">Envio em lote (Otaku, Legacy, Faith)</p>
+          <label class="upload-compat-row">
+            <span>Classificação p/ novas estampas</span>
+            <select class="asset-select" id="batchCompatSelect">
+              <option value="all" selected>Todas as Cores</option>
+              <option value="black">Apenas Preta</option>
+              <option value="white">Apenas Branca</option>
+              <option value="dark">Cores Escuras</option>
+              <option value="light">Cores Claras</option>
+            </select>
+          </label>
+          <div class="drop-zone" id="dropZone">
+            <p class="panel-desc">Selecione ou arraste suas estampas PNG/JPG. Todas as peças estão liberadas para qualquer cor de camiseta (pode alterar individualmente abaixo se desejar).</p>
+            <button class="btn-primary" type="button" id="uploadBatchBtn">Selecionar arquivos</button>
+          </div>
+          <div class="upload-feedback" id="uploadFeedback"></div>
+        </div>
+
+        <div class="panel-block">
+          <p class="panel-label">Ajuste desta estampa no peito</p>
+          <p class="adj-target">Editando agora: <strong id="adjTargetName">Itachi Uchiha</strong> (volta p/ A4 ao trocar)</p>
+          <div class="paper-grid" id="paperGrid" role="group" aria-label="Formato do papel de impressão"></div>
+          <div class="adj-measure" id="sizeReadout">Medida (A4): 21,0 × 29,7 cm  (210 × 297 mm)</div>
+          <div class="slider-grid">
+            <label class="slider-row">
+              <span>Tamanho</span>
+              <input type="range" id="scaleSlider" min="0.45" max="1.4" step="0.01" value="0.78" />
+              <span class="slider-val" id="scaleVal">A4</span>
+            </label>
+            <label class="slider-row">
+              <span>Lateral</span>
+              <input type="range" id="offsetXSlider" min="-80" max="80" step="2" value="0" />
+              <span class="slider-val" id="offsetXVal">0px</span>
+            </label>
+            <label class="slider-row">
+              <span>Altura</span>
+              <input type="range" id="offsetYSlider" min="-100" max="100" step="2" value="0" />
+              <span class="slider-val" id="offsetYVal">0px</span>
+            </label>
+            <label class="slider-row">
+              <span>Opacidade</span>
+              <input type="range" id="opacitySlider" min="0.5" max="1" step="0.02" value="0.96" />
+              <span class="slider-val" id="opacityVal">96%</span>
+            </label>
+          </div>
+          <div class="btn-row">
+            <button class="btn-secondary" type="button" id="resetAdjBtn">Repor esta estampa</button>
+          </div>
+        </div>
+
+        <div class="panel-block" style="border-bottom: 0; padding-bottom: 0;">
+          <p class="panel-label">Peças, submarcas e cor permitida</p>
+          <div class="filter-tabs" id="drawerTabs">
+            <button class="filter-tab active" type="button" data-tab="all">Todas</button>
+            <button class="filter-tab" type="button" data-tab="Otaku">Otaku</button>
+            <button class="filter-tab" type="button" data-tab="Legacy">Legacy</button>
+            <button class="filter-tab" type="button" data-tab="Faith">Faith</button>
+          </div>
+          <div class="asset-list" id="assetList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bag Drawer -->
+    <aside class="drawer" id="bagDrawer" aria-label="Carrinho Nkosi Kintuadi">
+      <div class="drawer-header">
+        <h2 class="drawer-title">Carrinho</h2>
+        <button class="drawer-close" type="button" id="closeBagBtn" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body" id="bagBody"></div>
+      <div class="bag-footer">
+        <div class="bag-order-row">
+          <span>Nº do Pedido</span>
+          <strong id="bagOrderId">NK-2026-0000</strong>
+        </div>
+        <div class="bag-total-row">
+          <span>Total</span>
+          <strong id="bagSubtotal">0 Kz</strong>
+        </div>
+        <button class="wa-share-btn" type="button" id="waShareBtn" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+          <span id="waShareLabel">Baixar / partilhar foto do pedido</span>
+        </button>
+        <a class="wa-btn disabled" id="waPrimaryBtn" href="https://wa.me/244952446577" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>Pedir no WhatsApp · 952 446 577</span>
+        </a>
+        <a class="wa-btn secondary disabled" id="waSecondaryBtn" href="https://wa.me/244945031825" target="_blank" rel="noopener noreferrer">
+          <span>Alternativo · 945 031 825</span>
+        </a>
+        <p class="wa-hint" id="waHint"></p>
+        <button class="bag-clear-btn" type="button" id="bagClearBtn" hidden>Limpar e gerar novo pedido</button>
+      </div>
+    </aside>
+
+    <!-- Visual mockup lightbox modal -->
+    <div class="preview-modal" id="previewModal" role="dialog" aria-modal="true" aria-label="Prévia da t-shirt no modelo">
+      <div class="preview-modal-card">
+        <div class="preview-modal-head">
+          <h3 class="preview-modal-title" id="previewModalTitle">Prévia visual</h3>
+          <button class="drawer-close" type="button" id="closePreviewModalBtn" aria-label="Fechar prévia">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <div class="preview-modal-img-wrap">
+          <img id="previewModalImg" alt="Prévia da estampa no modelo" />
+        </div>
+        <div class="preview-modal-foot">
+          <button class="btn-primary" type="button" id="downloadSinglePreviewBtn" style="flex:1;">Baixar esta foto</button>
+          <button class="btn-secondary" type="button" id="closePreviewModalBtn2">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="reveal" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const PLATE_W = 2048;
+        const PLATE_H = 1360;
+        const SUB_BRANDS = ["Otaku", "Legacy", "Faith"];
+
+        const initialIsPhone = window.innerWidth < 820;
+
+        const UNIFORM_PRICE = 10000;
+        const WA_NUMBER_PRIMARY = "244952446577";
+        const WA_NUMBER_SECONDARY = "244945031825";
+
+        // Size-inclusive African-American studio models (M–3XL) matched to M's exact head height, waist-up crop & seamless studio backdrop (?v=4)
+        const SIZE_MODELS = [
+          {
+            size: "M",
+            img: "/assets/prints/model_m.jpg?v=5",
+            colorPlates: {
+              black: "/assets/prints/model_m.jpg?v=5",
+              white: "/assets/prints/model_m_white.jpg?v=4",
+              grey: "/assets/prints/model_m_grey.jpg?v=4",
+              navy: "/assets/prints/model_m_navy.jpg?v=4",
+              green: "/assets/prints/model_m_green.jpg?v=4",
+              red: "/assets/prints/model_m_red.jpg?v=4",
+              beige: "/assets/prints/model_m_beige.jpg?v=4"
+            },
+            mask: "/assets/prints/shirt_mask_m.png?v=4",
+            shade: "/assets/prints/shirt_shade_m.png?v=4",
+            chest: { left: 896, top: 639, width: 252, height: 365, cx: 1022, cy: 821.5 },
+            previewCrop: { x: 646, y: 120, w: 756, h: 1005 },
+            headY: 185,
+            alt: "Modelo afro-americana tamanho M"
+          },
+          {
+            size: "L",
+            img: "/assets/prints/model_l.jpg?v=4",
+            colorPlates: {
+              black: "/assets/prints/model_l.jpg?v=4",
+              white: "/assets/prints/model_l_white.jpg?v=4",
+              grey: "/assets/prints/model_l_grey.jpg?v=4",
+              navy: "/assets/prints/model_l_navy.jpg?v=4",
+              green: "/assets/prints/model_l_green.jpg?v=4",
+              red: "/assets/prints/model_l_red.jpg?v=4",
+              beige: "/assets/prints/model_l_beige.jpg?v=4"
+            },
+            mask: "/assets/prints/shirt_mask_l.png?v=4",
+            shade: "/assets/prints/shirt_shade_l.png?v=4",
+            chest: { left: 883, top: 496, width: 302, height: 421, cx: 1034.4, cy: 706.6 },
+            previewCrop: { x: 646, y: 120, w: 756, h: 965 },
+            headY: 185,
+            alt: "Modelo afro-americano tamanho L"
+          },
+          {
+            size: "XL",
+            img: "/assets/prints/model_xl.jpg?v=4",
+            mask: "/assets/prints/shirt_mask_xl.png?v=4",
+            shade: "/assets/prints/shirt_shade_xl.png?v=4",
+            chest: { left: 850, top: 597, width: 338, height: 456, cx: 1019.2, cy: 825.2 },
+            previewCrop: { x: 616, y: 120, w: 816, h: 965 },
+            headY: 185,
+            alt: "Modelo afro-americana tamanho XL"
+          },
+          {
+            size: "2XL",
+            img: "/assets/prints/model_2xl.jpg?v=4",
+            mask: "/assets/prints/shirt_mask_2xl.png?v=4",
+            shade: "/assets/prints/shirt_shade_2xl.png?v=4",
+            chest: { left: 856, top: 539, width: 339, height: 445, cx: 1026.0, cy: 761.2 },
+            previewCrop: { x: 616, y: 120, w: 816, h: 985 },
+            headY: 185,
+            alt: "Modelo afro-americano tamanho 2XL"
+          },
+          {
+            size: "3XL",
+            img: "/assets/prints/model_3xl.jpg?v=4",
+            mask: "/assets/prints/shirt_mask_3xl.png?v=4",
+            shade: "/assets/prints/shirt_shade_3xl.png?v=4",
+            chest: { left: 876, top: 638, width: 295, height: 318, cx: 1023.8, cy: 796.9 },
+            previewCrop: { x: 616, y: 120, w: 816, h: 890 },
+            headY: 185,
+            alt: "Modelo afro-americana tamanho 3XL"
+          }
+        ];
+
+        // Standard ISO print paper sizes (cm / mm) mapped proportionally to t-shirt chest print area
+        const PAPER_SIZES = [
+          { id: "A5", label: "A5", wCm: 14.8, hCm: 21.0, wMm: 148, hMm: 210, scale: 0.56 },
+          { id: "A4", label: "A4", wCm: 21.0, hCm: 29.7, wMm: 210, hMm: 297, scale: 0.78 },
+          { id: "A3", label: "A3", wCm: 29.7, hCm: 42.0, wMm: 297, hMm: 420, scale: 1.00 },
+          { id: "A2", label: "A2", wCm: 42.0, hCm: 59.4, wMm: 420, hMm: 594, scale: 1.28 }
+        ];
+        const DEFAULT_PRINT_ADJ = { scale: 0.78, paper: "A4", offsetX: 0, offsetY: 0, opacity: 0.96 };
+
+        const DEFAULT_BASE_URL = SIZE_MODELS[0].img;
+
+        // Available t-shirt colors tuned for true normalized studio cotton shading
+        const SHIRT_COLORS = [
+          { id: "black", name: "Preta", hex: "#171a1f", group: "dark", shadeBright: 1.0 },
+          { id: "white", name: "Branca", hex: "#f1f3f6", group: "light", shadeBright: 1.07 },
+          { id: "grey", name: "Cinza", hex: "#8e96a0", group: "light", shadeBright: 1.06 },
+          { id: "navy", name: "Azul Marinho", hex: "#20375e", group: "dark", shadeBright: 1.06 },
+          { id: "red", name: "Vermelha", hex: "#a8202a", group: "dark", shadeBright: 1.04 },
+          { id: "green", name: "Verde Musgo", hex: "#2b513a", group: "dark", shadeBright: 1.06 },
+          { id: "beige", name: "Bege", hex: "#d6c8ad", group: "light", shadeBright: 1.06 }
+        ];
+
+        const COMPAT_PROFILES = {
+          black: { label: "Apenas Preta", shortLabel: "Exclusiva p/ Preta", test: (c) => c === "black" },
+          white: { label: "Apenas Branca", shortLabel: "Exclusiva p/ Branca", test: (c) => c === "white" },
+          dark: { label: "Cores Escuras", shortLabel: "Para cores escuras", test: (c) => ["black", "navy", "red", "green"].includes(c) },
+          light: { label: "Cores Claras", shortLabel: "Para cores claras", test: (c) => ["white", "grey", "beige"].includes(c) },
+          all: { label: "Todas as Cores", shortLabel: "Compatível com todas", test: () => true }
+        };
+
+        // Extracted transparent chest print PNGs + original photo thumbnails
+        const BUILTIN_ASSETS = {
+          "itachi-uchiha": {
+            print: "/assets/prints/itachi.png",
+            thumb: "/assets/aistudio/itachi_uchiha_a771de44.jpg"
+          },
+          "itadori-will": {
+            print: "/assets/prints/itadori_will.png",
+            thumb: "/assets/aistudio/itadori_50aafc2b.jpg"
+          },
+          "itachi-moon": {
+            print: "/assets/prints/itachi_moon.png",
+            thumb: "/assets/aistudio/ITACHI_18862d3c.jpg"
+          },
+          "itachi-sharingan": {
+            print: "/assets/prints/itachi_sharingan.png",
+            thumb: "/assets/aistudio/ith_ef457bc7.jpg"
+          },
+          "itadori-sukuna": {
+            print: "/assets/prints/itadori_sukuna.png",
+            thumb: "/assets/aistudio/itadori_e_sukuna_5c9babca.jpg"
+          },
+          "itachi-crimson": {
+            print: "/assets/prints/itachi_crimson.png",
+            thumb: "/assets/aistudio/Iu_a5adba2f.jpg"
+          },
+          "amifo-zenitsu": {
+            print: "/assets/prints/tanjiro.png",
+            thumb: "/assets/aistudio/amifo_zenitsu_81384ae9.jpg"
+          },
+          "maaru": {
+            print: "/assets/prints/orochimaru.png",
+            thumb: "/assets/aistudio/MAaru_e1b9639f.jpg"
+          },
+          "megumes": {
+            print: "/assets/prints/nobara.png",
+            thumb: "/assets/aistudio/megumeas_0b44302a.jpg"
+          },
+          "gojo": {
+            print: "/assets/prints/gojo.png",
+            thumb: "/assets/prints/gojo.png"
+          },
+          "minato": {
+            print: "/assets/prints/minato.png",
+            thumb: "/assets/prints/minato.png"
+          },
+          "madara": {
+            print: "/assets/prints/madara.png",
+            thumb: "/assets/prints/madara.png"
+          },
+          "zoro": {
+            print: "/assets/prints/zoro.png",
+            thumb: "/assets/prints/zoro.png"
+          },
+          "amos-wilson": {
+            print: "/assets/prints/amos_wilson.png",
+            thumb: "/assets/prints/amos_wilson.png"
+          },
+          "patrice-lumumba": {
+            print: "/assets/prints/patrice_lumumba.png",
+            thumb: "/assets/prints/patrice_lumumba.png"
+          },
+          "long-live-king": {
+            print: "/assets/prints/long_live_king.png",
+            thumb: "/assets/prints/long_live_king.png"
+          },
+          "knowledge-power": {
+            print: "/assets/prints/knowledge_power.png",
+            thumb: "/assets/prints/knowledge_power.png"
+          },
+          "mandela-martin": {
+            print: "/assets/prints/mandela_martin.png",
+            thumb: "/assets/prints/mandela_martin.png"
+          },
+          "nikola-tesla": {
+            print: "/assets/prints/nikola_tesla.png",
+            thumb: "/assets/prints/nikola_tesla.png"
+          },
+          "jordan-kobe-lebron": {
+            print: "/assets/prints/jordan_kobe_lebron.png",
+            thumb: "/assets/prints/jordan_kobe_lebron.png"
+          },
+          "black-power-1968": {
+            print: "/assets/prints/black_power_1968.png",
+            thumb: "/assets/prints/black_power_1968.png"
+          },
+          "lebron-towel": {
+            print: "/assets/prints/lebron_towel.png",
+            thumb: "/assets/prints/lebron_towel.png"
+          },
+          "lebron-lakers": {
+            print: "/assets/prints/lebron_lakers.png",
+            thumb: "/assets/prints/lebron_lakers.png"
+          },
+          "reality-illusion": {
+            print: "/assets/prints/reality_illusion.png",
+            thumb: "/assets/prints/reality_illusion.png"
+          },
+          "joao-jesus": {
+            print: "/assets/prints/joao_jesus.png",
+            thumb: "/assets/prints/joao_jesus.png"
+          },
+          "saved-by-grace": {
+            print: "/assets/prints/saved_by_grace.png",
+            thumb: "/assets/prints/saved_by_grace.png"
+          }
+        };
+
+        const INITIAL_PRODUCTS = [
+          // Featured opening sequence across Otaku, Legacy & Faith — all 10.000 Kz, allowed on every t-shirt color
+          { id: "itachi-uchiha", file: "itachi uchiha.jpg", title: "Itachi Uchiha", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "amos-wilson", file: "serigrafia-learclass-web_4dcd1d07.png", title: "Amos Wilson", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "joao-jesus", file: "serigrafia-learclass-web__89__26c39798.png", title: "João 14:6 Jesus", sub: "Faith", price: UNIFORM_PRICE, compat: "all" },
+          { id: "itadori-will", file: "itadori.jpg", title: "Yuji Itadori", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "patrice-lumumba", file: "serigrafia-learclass-web__67__c65d00eb.png", title: "Patrice Lumumba", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "saved-by-grace", file: "serigrafia-learclass-web_-_2026-08-19T123402.483_0921c7d3.png", title: "Saved By Grace", sub: "Faith", price: UNIFORM_PRICE, compat: "all" },
+
+          // Otaku
+          { id: "itachi-moon", file: "ITACHI.jpg", title: "Itachi Red Moon", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "gojo", file: "serigrafia-learclass-web_-_2026-08-19T124519.185_893da446.png", title: "Satoru Gojo", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "itadori-sukuna", file: "itadori e sukuna.jpg", title: "Itadori & Sukuna", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "itachi-sharingan", file: "ith.jpg", title: "Itachi Sharingan", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "itachi-crimson", file: "Iu.jpg", title: "Itachi Crimson", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "minato", file: "serigrafia-learclass-web_-_2026-08-19T124448.569_61752adf.png", title: "Minato 4th Hokage", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "madara", file: "serigrafia-learclass-web_-_2026-08-19T124609.148_5ec6f8f2.png", title: "Madara Rinnegan", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "zoro", file: "serigrafia-learclass-web_-_2026-08-19T124632.801_39d64bbe.png", title: "Roronoa Zoro", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "amifo-zenitsu", file: "amifo zenitsu.jpg", title: "Tanjiro Kamado", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "maaru", file: "MAaru.jpg", title: "Orochimaru", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+          { id: "megumes", file: "MEGUMES.jpg", title: "Nobara Kugisaki", sub: "Otaku", price: UNIFORM_PRICE, compat: "all" },
+
+          // Legacy
+          { id: "long-live-king", file: "serigrafia-learclass-web__69__91d0d918.png", title: "Long Live The King", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "knowledge-power", file: "serigrafia-learclass-web__71__3a4d31ae.png", title: "Knowledge Is Power", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "mandela-martin", file: "serigrafia-learclass-web__70__6c4a07e0.png", title: "Mandela & Leaders", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "nikola-tesla", file: "serigrafia-learclass-web__3__9aaa9b08.png", title: "Nikola Tesla", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "jordan-kobe-lebron", file: "serigrafia-learclass-web__2__6d3aab6d.png", title: "Jordan Kobe LeBron", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "black-power-1968", file: "serigrafia-learclass-web__73__ff2d574f.png", title: "1968 Salute", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "lebron-towel", file: "serigrafia-learclass-web_-_2026-08-19T124032.402_60eeb18e.png", title: "LeBron Crown", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "lebron-lakers", file: "serigrafia-learclass-web_596c24c3.png", title: "LeBron #23", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" },
+          { id: "reality-illusion", file: "serigrafia-learclass-web__75__00b0a65f.png", title: "Reality / Illusion", sub: "Legacy", price: UNIFORM_PRICE, compat: "all" }
+        ];
+
+        function formatPrice(num) {
+          const rounded = Math.round(Number(num) || 0);
+          return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " Kz";
+        }
+
+        function normalizeName(name) {
+          return String(name || "").toLowerCase().replace(/\s+/g, " ").trim();
+        }
+
+        function stripExt(name) {
+          return normalizeName(name).replace(/\.[^.]+$/, "");
+        }
+
+        function titleFromFile(filename) {
+          const base = String(filename || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+          return base ? base.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 24) : "Nova Peça";
+        }
+
+        function generateOrderId() {
+          const yr = new Date().getFullYear();
+          const rand = Math.floor(1000 + Math.random() * 9000);
+          return "NK-" + yr + "-" + rand;
+        }
+
+        // IndexedDB helper (v6 stores per-print adjustments with A5–A2 cm/mm & horizontal X, unified studio bg)
+        const DB_NAME = "nkosi-kintuadi-studio-v6";
+        const DB_VERSION = 1;
+        const STORE = "kv";
+
+        function openDB() {
+          return new Promise((resolve) => {
+            if (!window.indexedDB) {
+              resolve(null);
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          });
+        }
+
+        async function dbGet(key) {
+          const db = await openDB();
+          if (!db) return undefined;
+          return new Promise((resolve) => {
+            const tx = db.transaction(STORE, "readonly");
+            const req = tx.objectStore(STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(undefined);
+          });
+        }
+
+        async function dbSet(key, val) {
+          const db = await openDB();
+          if (!db) return;
+          return new Promise((resolve) => {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).put(val, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        }
+
+        async function dbDel(key) {
+          const db = await openDB();
+          if (!db) return;
+          return new Promise((resolve) => {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        }
+
+        function readFileAsDataUrl(file) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+        }
+
+        // State
+        let catalog = INITIAL_PRODUCTS.map((p) => {
+          const bi = BUILTIN_ASSETS[p.id];
+          return Object.assign({}, p, {
+            printImg: bi ? bi.print : null,
+            thumbImg: bi ? bi.thumb : null
+          });
+        });
+        let activeSubFilter = "all";
+        let drawerTab = "all";
+        let activeIndex = 0;
+        let currentTarget = 0;
+        let queuedTarget = null;
+        let swapping = false;
+        let revealDone = REDUCED_MOTION;
+        let autoplayTimer = null;
+        let userHoldUntil = 0;
+        let isDragging = false;
+        let suppressNextClick = false;
+        let bagItems = [];
+        let activeSize = "M";
+        let activeColorId = "black";
+        let orderId = generateOrderId();
+        let hasCustomBase = false;
+        let addFeedbackTimer = null;
+        let pendingSingleId = null;
+        let activePrintAdj = { productId: null, adj: Object.assign({}, DEFAULT_PRINT_ADJ) };
+
+        function resetActivePrintAdj() {
+          activePrintAdj = { productId: null, adj: Object.assign({}, DEFAULT_PRINT_ADJ) };
+        }
+
+        function getActiveProduct() {
+          const list = getFiltered();
+          return list[activeIndex] || list[0] || null;
+        }
+
+        function getPrintAdj(productId) {
+          if (productId && activePrintAdj.productId === productId && activePrintAdj.adj) {
+            return {
+              scale: activePrintAdj.adj.scale,
+              paper: activePrintAdj.adj.paper || findNearestPaper(activePrintAdj.adj.scale).id,
+              offsetX: Number(activePrintAdj.adj.offsetX) || 0,
+              offsetY: Number(activePrintAdj.adj.offsetY) || 0,
+              opacity: typeof activePrintAdj.adj.opacity === "number" ? activePrintAdj.adj.opacity : 0.96
+            };
+          }
+          return Object.assign({}, DEFAULT_PRINT_ADJ);
+        }
+
+        function findNearestPaper(scale) {
+          let best = PAPER_SIZES[1]; // A4 default
+          let minD = Infinity;
+          PAPER_SIZES.forEach((ps) => {
+            const d = Math.abs(ps.scale - scale);
+            if (d < minD) {
+              minD = d;
+              best = ps;
+            }
+          });
+          return best;
+        }
+
+        function formatCm(val) {
+          return val.toFixed(1).replace(".", ",");
+        }
+
+        function getPaperDimsForScale(scale) {
+          // Interpolate smooth realistic A-series physical dimensions from scale relative to A3 (1.0 = 297×420 mm)
+          const ratio = scale / 1.0;
+          const wMm = Math.round(297 * ratio);
+          const hMm = Math.round(420 * ratio);
+          const wCm = wMm / 10;
+          const hCm = hMm / 10;
+          const exact = PAPER_SIZES.find((ps) => Math.abs(ps.scale - scale) < 0.025);
+          return { wMm, hMm, wCm, hCm, label: exact ? exact.id : ("~" + findNearestPaper(scale).id) };
+        }
+
+        function getSizeModel(size) {
+          return SIZE_MODELS.find((m) => m.size === size) || SIZE_MODELS[0];
+        }
+
+        function getColorObj(id) {
+          return SHIRT_COLORS.find((c) => c.id === id) || SHIRT_COLORS[0];
+        }
+
+        function getCompatObj(compat) {
+          return COMPAT_PROFILES[compat] || COMPAT_PROFILES.all;
+        }
+
+        function isProductCompatible(product, colorId) {
+          if (!product) return true;
+          return getCompatObj(product.compat).test(colorId);
+        }
+
+        // DOM references
+        const hero = document.getElementById("hero");
+        const platesEl = document.getElementById("plates");
+        const plateBase = document.getElementById("plateBase");
+        const shirtTint = document.getElementById("shirtTint");
+        const shirtTintColor = document.getElementById("shirtTintColor");
+        const shirtTintFolds = document.getElementById("shirtTintFolds");
+        const chestStage = document.getElementById("chestStage");
+        const eyebrowSub = document.getElementById("eyebrowSub");
+        const titleHeading = document.getElementById("titleHeading");
+        const priceMask = document.getElementById("priceMask");
+        const shopBtn = document.getElementById("shopBtn");
+        const rail = document.getElementById("rail");
+        const pagination = document.getElementById("pagination");
+        const cartPill = document.getElementById("cartPill");
+        const pillThumb = document.getElementById("pillThumb");
+        const pillMeta = document.getElementById("pillMeta");
+        const pillName = document.getElementById("pillName");
+        const pillSub = document.getElementById("pillSub");
+        const pillPrice = document.getElementById("pillPrice");
+        const addBtn = document.getElementById("addBtn");
+        const addBtnLabel = document.getElementById("addBtnLabel");
+        const bagBadge = document.getElementById("bagBadge");
+        const collectionsBtn = document.getElementById("collectionsBtn");
+        const collectionsMenu = document.getElementById("collectionsMenu");
+        const openManagerFromMenu = document.getElementById("openManagerFromMenu");
+        const managerBtn = document.getElementById("managerBtn");
+        const navBagBtn = document.getElementById("navBagBtn");
+        const wordmark = document.getElementById("wordmark");
+        const subNavButtons = Array.from(document.querySelectorAll("#subNav .sub-link"));
+        const menuSubButtons = Array.from(document.querySelectorAll("#collectionsMenu .menu-item[data-sub]"));
+        const sizeRow = document.getElementById("sizeRow");
+        const colorRow = document.getElementById("colorRow");
+        const compatNote = document.getElementById("compatNote");
+        const revealEl = document.getElementById("reveal");
+
+        const drawerBackdrop = document.getElementById("drawerBackdrop");
+        const managerDrawer = document.getElementById("managerDrawer");
+        const closeManagerBtn = document.getElementById("closeManagerBtn");
+        const bagDrawer = document.getElementById("bagDrawer");
+        const closeBagBtn = document.getElementById("closeBagBtn");
+        const bagBody = document.getElementById("bagBody");
+        const bagOrderIdEl = document.getElementById("bagOrderId");
+        const bagSubtotal = document.getElementById("bagSubtotal");
+        const waShareBtn = document.getElementById("waShareBtn");
+        const waShareLabel = document.getElementById("waShareLabel");
+        const waPrimaryBtn = document.getElementById("waPrimaryBtn");
+        const waSecondaryBtn = document.getElementById("waSecondaryBtn");
+        const waHint = document.getElementById("waHint");
+        const bagClearBtn = document.getElementById("bagClearBtn");
+        const previewModal = document.getElementById("previewModal");
+        const previewModalTitle = document.getElementById("previewModalTitle");
+        const previewModalImg = document.getElementById("previewModalImg");
+        const closePreviewModalBtn = document.getElementById("closePreviewModalBtn");
+        const closePreviewModalBtn2 = document.getElementById("closePreviewModalBtn2");
+        const downloadSinglePreviewBtn = document.getElementById("downloadSinglePreviewBtn");
+        const baseFileInput = document.getElementById("baseFileInput");
+        const batchFileInput = document.getElementById("batchFileInput");
+        const singleFileInput = document.getElementById("singleFileInput");
+        const uploadBaseBtn = document.getElementById("uploadBaseBtn");
+        const resetBaseBtn = document.getElementById("resetBaseBtn");
+        const uploadBatchBtn = document.getElementById("uploadBatchBtn");
+        const batchCompatSelect = document.getElementById("batchCompatSelect");
+        const dropZone = document.getElementById("dropZone");
+        const uploadFeedback = document.getElementById("uploadFeedback");
+        const adjTargetName = document.getElementById("adjTargetName");
+        const paperGrid = document.getElementById("paperGrid");
+        const sizeReadout = document.getElementById("sizeReadout");
+        const scaleSlider = document.getElementById("scaleSlider");
+        const offsetXSlider = document.getElementById("offsetXSlider");
+        const offsetYSlider = document.getElementById("offsetYSlider");
+        const opacitySlider = document.getElementById("opacitySlider");
+        const scaleVal = document.getElementById("scaleVal");
+        const offsetXVal = document.getElementById("offsetXVal");
+        const offsetYVal = document.getElementById("offsetYVal");
+        const opacityVal = document.getElementById("opacityVal");
+        const resetAdjBtn = document.getElementById("resetAdjBtn");
+        const drawerTabs = Array.from(document.querySelectorAll("#drawerTabs .filter-tab"));
+        const assetList = document.getElementById("assetList");
+
+        // Preload model + all 4 extracted prints
+        plateBase.src = DEFAULT_BASE_URL;
+        Object.values(BUILTIN_ASSETS).forEach((a) => {
+          const im = new Image();
+          im.src = a.print;
+        });
+
+        function getFiltered() {
+          if (activeSubFilter === "all") return catalog;
+          const items = catalog.filter((p) => p.sub === activeSubFilter);
+          return items.length ? items : catalog;
+        }
+
+        function applyNodeAdj(node, adj) {
+          if (!node) return;
+          node.style.setProperty("--item-opacity", String(adj.opacity));
+          node.style.transform = "translate(" + adj.offsetX + "px, " + adj.offsetY + "px) scale(" + adj.scale + ")";
+        }
+
+        function buildPaperButtons() {
+          if (!paperGrid) return;
+          paperGrid.innerHTML = "";
+          PAPER_SIZES.forEach((ps) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "paper-btn";
+            btn.dataset.paper = ps.id;
+            const nm = document.createElement("span");
+            nm.className = "paper-btn-name";
+            nm.textContent = ps.label;
+            const dm = document.createElement("span");
+            dm.className = "paper-btn-dim";
+            dm.textContent = formatCm(ps.wCm) + " × " + formatCm(ps.hCm) + " cm · " + ps.wMm + "×" + ps.hMm + " mm";
+            btn.appendChild(nm);
+            btn.appendChild(dm);
+            btn.addEventListener("click", () => {
+              const p = getActiveProduct();
+              if (!p) return;
+              const cur = getPrintAdj(p.id);
+              activePrintAdj = {
+                productId: p.id,
+                adj: Object.assign({}, cur, { scale: ps.scale, paper: ps.id })
+              };
+              applyPrintSettings();
+            });
+            paperGrid.appendChild(btn);
+          });
+        }
+
+        function applyPrintSettings() {
+          const p = getActiveProduct();
+          const adj = p ? getPrintAdj(p.id) : Object.assign({}, DEFAULT_PRINT_ADJ);
+          const dims = getPaperDimsForScale(adj.scale);
+
+          if (adjTargetName) adjTargetName.textContent = p ? p.title : "—";
+          scaleSlider.value = String(adj.scale);
+          offsetXSlider.value = String(adj.offsetX);
+          offsetYSlider.value = String(adj.offsetY);
+          opacitySlider.value = String(adj.opacity);
+          scaleVal.textContent = dims.label;
+          offsetXVal.textContent = Math.round(adj.offsetX) + "px";
+          offsetYVal.textContent = Math.round(adj.offsetY) + "px";
+          opacityVal.textContent = Math.round(adj.opacity * 100) + "%";
+          if (sizeReadout) {
+            sizeReadout.textContent = "Medida (" + dims.label + "): " + formatCm(dims.wCm) + " × " + formatCm(dims.hCm) + " cm  (" + dims.wMm + " × " + dims.hMm + " mm)";
+          }
+          if (paperGrid) {
+            paperGrid.querySelectorAll(".paper-btn").forEach((b) => {
+              b.classList.toggle("active", b.dataset.paper === dims.label);
+            });
+          }
+
+          // Apply ONLY to the matching worn print node on the model!
+          if (p) {
+            chestStage.querySelectorAll(".worn-print").forEach((node) => {
+              if (node.dataset.id === p.id) applyNodeAdj(node, adj);
+            });
+          }
+        }
+
+        function updateCounts() {
+          document.getElementById("countAll").textContent = String(catalog.length);
+          document.getElementById("countOtaku").textContent = String(catalog.filter((p) => p.sub === "Otaku").length);
+          document.getElementById("countLegacy").textContent = String(catalog.filter((p) => p.sub === "Legacy").length);
+          document.getElementById("countFaith").textContent = String(catalog.filter((p) => p.sub === "Faith").length);
+          const loaded = catalog.filter((p) => Boolean(p.printImg)).length;
+          document.getElementById("uploadedRatio").textContent = loaded + "/" + catalog.length;
+        }
+
+        function createPlaceholderContent(product, numberLabel) {
+          const wrap = document.createElement("div");
+          wrap.className = "rail-placeholder";
+
+          const top = document.createElement("div");
+          top.className = "rail-ph-top";
+          const subSpan = document.createElement("span");
+          subSpan.textContent = product.sub;
+          const numSpan = document.createElement("span");
+          numSpan.textContent = numberLabel;
+          top.appendChild(subSpan);
+          top.appendChild(numSpan);
+
+          const mid = document.createElement("div");
+          mid.className = "rail-ph-mid";
+          const title = document.createElement("div");
+          title.className = "rail-ph-title";
+          title.textContent = product.title;
+          const file = document.createElement("div");
+          file.className = "rail-ph-file";
+          file.textContent = product.file;
+          mid.appendChild(title);
+          mid.appendChild(file);
+
+          const bot = document.createElement("div");
+          bot.className = "rail-ph-bot";
+          bot.textContent = "Aguardando foto";
+
+          wrap.appendChild(top);
+          wrap.appendChild(mid);
+          wrap.appendChild(bot);
+          return wrap;
+        }
+
+        function createWornPrintNode(product) {
+          const wrap = document.createElement("div");
+          wrap.className = "worn-print";
+          wrap.dataset.id = product.id;
+
+          if (product.printImg) {
+            const img = document.createElement("img");
+            img.src = product.printImg;
+            img.alt = product.title;
+            img.decoding = "async";
+            wrap.appendChild(img);
+          } else {
+            const card = document.createElement("div");
+            card.className = "worn-card";
+            const sub = document.createElement("div");
+            sub.className = "worn-card-sub";
+            sub.textContent = product.sub;
+            const rule = document.createElement("div");
+            rule.className = "worn-card-rule";
+            const title = document.createElement("div");
+            title.className = "worn-card-title";
+            title.textContent = product.title;
+            card.appendChild(sub);
+            card.appendChild(rule);
+            card.appendChild(title);
+            wrap.appendChild(card);
+          }
+          applyNodeAdj(wrap, getPrintAdj(product.id));
+          return wrap;
+        }
+
+        function setWornImmediate(index) {
+          const list = getFiltered();
+          const item = list[index] || list[0];
+          chestStage.innerHTML = "";
+          if (!item) return;
+          const node = createWornPrintNode(item);
+          node.classList.add("on");
+          chestStage.appendChild(node);
+        }
+
+        // Exact VESTRA studio scaling & model framing
+        let layout = {
+          vw: window.innerWidth,
+          vh: window.innerHeight,
+          isPhone: initialIsPhone,
+          u: 1,
+          ps: 0.703,
+          ox: 0,
+          oy: -28,
+          cardW: 245,
+          cardH: 310,
+          railCy: 437,
+          slotLeft: [1047, 1320]
+        };
+
+        function applySizeAndColorUI() {
+          const model = getSizeModel(activeSize);
+          const color = getColorObj(activeColorId);
+          const list = getFiltered();
+          const activeP = list[activeIndex] || list[0];
+          const compat = isProductCompatible(activeP, activeColorId);
+
+          // Apply active size African-American studio model & measured chest box
+          const realColorSrc = !hasCustomBase && model.colorPlates && model.colorPlates[color.id];
+          if (!hasCustomBase) {
+            const targetSrc = realColorSrc || model.img;
+            if (plateBase.getAttribute("src") !== targetSrc) {
+              plateBase.src = targetSrc;
+            }
+            plateBase.alt = model.alt + " — " + color.name;
+            if (shirtTintFolds.getAttribute("src") !== model.shade) {
+              shirtTintFolds.src = model.shade;
+            }
+            shirtTint.style.webkitMaskImage = "url(" + model.mask + ")";
+            shirtTint.style.maskImage = "url(" + model.mask + ")";
+          }
+
+          chestStage.style.left = model.chest.left + "px";
+          chestStage.style.top = model.chest.top + "px";
+          chestStage.style.width = model.chest.width + "px";
+          chestStage.style.height = model.chest.height + "px";
+          chestStage.classList.toggle("hidden-compat", !compat);
+
+          // Use real colored studio photo when available; otherwise use alpha-masked fabric shading
+          if (realColorSrc || color.id === "black" || hasCustomBase) {
+            shirtTint.classList.remove("active");
+          } else {
+            shirtTint.style.setProperty("--shirt-hex", color.hex);
+            shirtTint.style.setProperty("--shade-bright", String(color.shadeBright || 1.05));
+            shirtTintColor.style.backgroundColor = color.hex;
+            shirtTint.classList.add("active");
+          }
+
+          // Update size buttons
+          sizeRow.querySelectorAll(".size-btn").forEach((b) => {
+            const on = b.dataset.size === activeSize;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-checked", on ? "true" : "false");
+          });
+
+          // Update color swatches with locked indicator for incompatible colors
+          colorRow.querySelectorAll(".color-swatch").forEach((sw) => {
+            const cid = sw.dataset.color;
+            const on = cid === activeColorId;
+            const allowed = isProductCompatible(activeP, cid);
+            sw.classList.toggle("active", on);
+            sw.classList.toggle("locked", !allowed);
+            sw.setAttribute("aria-checked", on ? "true" : "false");
+            sw.title = getColorObj(cid).name + (allowed ? "" : " (" + getCompatObj(activeP && activeP.compat).shortLabel + ")");
+          });
+
+          // Update compatibility note
+          compatNote.innerHTML = "";
+          const compatObj = getCompatObj(activeP && activeP.compat);
+          if (compat) {
+            compatNote.classList.remove("warn");
+            compatNote.textContent = "Cor: " + color.name + " · " + compatObj.shortLabel;
+          } else {
+            compatNote.classList.add("warn");
+            const msg = document.createElement("span");
+            msg.textContent = compatObj.shortLabel + " (prévia lisa em " + color.name + ").";
+            const back = document.createElement("button");
+            back.type = "button";
+            back.className = "compat-reset";
+            back.textContent = "Voltar p/ Preta";
+            back.addEventListener("click", () => {
+              noteUserInput();
+              activeColorId = "black";
+              applySizeAndColorUI();
+              setPillContent(activeIndex);
+            });
+            compatNote.appendChild(msg);
+            compatNote.appendChild(back);
+          }
+
+          computeLayout();
+        }
+
+        function buildVariantControls() {
+          sizeRow.innerHTML = "";
+          SIZE_MODELS.forEach((m) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "size-btn";
+            btn.dataset.size = m.size;
+            btn.setAttribute("role", "radio");
+            btn.textContent = m.size;
+            btn.addEventListener("click", () => {
+              noteUserInput();
+              if (activeSize === m.size) return;
+              activeSize = m.size;
+              applySizeAndColorUI();
+              setPillContent(activeIndex);
+            });
+            sizeRow.appendChild(btn);
+          });
+
+          colorRow.innerHTML = "";
+          SHIRT_COLORS.forEach((c) => {
+            const sw = document.createElement("button");
+            sw.type = "button";
+            sw.className = "color-swatch";
+            sw.dataset.color = c.id;
+            sw.setAttribute("role", "radio");
+            sw.setAttribute("aria-label", "Cor " + c.name);
+            sw.style.setProperty("--sw-hex", c.hex);
+            sw.addEventListener("click", () => {
+              noteUserInput();
+              activeColorId = c.id;
+              applySizeAndColorUI();
+              setPillContent(activeIndex);
+            });
+            colorRow.appendChild(sw);
+          });
+        }
+
+        function computeLayout() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const isPhone = vw < 820;
+          const model = getSizeModel(activeSize);
+
+          if (isPhone) {
+            const u = vw / 390;
+            const shopRect = shopBtn.getBoundingClientRect();
+            const subNavBottom = document.getElementById("subNav").getBoundingClientRect().bottom;
+            const variantEl = document.querySelector(".variant-controls");
+            const variantBottom = variantEl ? variantEl.getBoundingClientRect().bottom : 0;
+            const stageTop = Math.max(shopRect.bottom, subNavBottom, variantBottom) + 10;
+            const stageBottom = vh - 82;
+            const stageHeight = Math.max(140, stageBottom - stageTop);
+
+            const ps = Math.min(stageHeight / 1140, (0.62 * vw) / 560);
+            const ox = 0.39 * vw - model.chest.cx * ps;
+            const oy = stageTop - (model.headY - 195) * ps;
+
+            const cardW = 104 * u;
+            const cardH = 148 * u;
+            const railCy = stageTop + 0.44 * stageHeight;
+            const slot0 = vw - 102 * u;
+            const slot1 = vw - 10 * u;
+
+            layout = { vw, vh, isPhone, u, ps, ox, oy, cardW, cardH, railCy, slotLeft: [slot0, slot1] };
+
+            platesEl.style.transform = "translate(" + ox + "px, " + oy + "px) scale(" + ps + ")";
+            pagination.style.left = slot0 + "px";
+            pagination.style.top = Math.min(stageBottom - 16, railCy + cardH / 2 + 16) + "px";
+          } else {
+            const u = Math.min(vw / 1440, vh / 900);
+            const isTablet = vw >= 820 && vw < 1024;
+            const navH = Math.max(44 * u, 40);
+            const ps = Math.max(vw / PLATE_W, vh / PLATE_H);
+            const ox = (vw - PLATE_W * ps) / 2;
+            let oy = Math.min(0, Math.max((vh - PLATE_H * ps) / 2, navH + 22 * u - model.headY * ps));
+            oy = Math.min(0, oy);
+
+            const cardW = (isTablet ? 172 : 228) * u;
+            const cardH = (isTablet ? 236 : 312) * u;
+            const railCy = vh * 0.5 - 13 * u;
+            const slot0 = vw - (isTablet ? 268 : 393) * u;
+            const slot1 = vw - (isTablet ? 74 : 120) * u;
+
+            layout = { vw, vh, isPhone, u, ps, ox, oy, cardW, cardH, railCy, slotLeft: [slot0, slot1] };
+
+            platesEl.style.transform = "translate(" + ox + "px, " + oy + "px) scale(" + ps + ")";
+            pagination.style.left = isTablet ? slot0 + "px" : "";
+            pagination.style.top = isTablet ? (railCy + cardH / 2 + 22) + "px" : "";
+          }
+
+          positionExistingRail();
+        }
+
+        function positionExistingRail() {
+          const items = rail.querySelectorAll(".packshot");
+          items.forEach((el) => {
+            const slot = Number(el.dataset.slot);
+            el.style.width = layout.cardW + "px";
+            el.style.height = layout.cardH + "px";
+            el.style.left = layout.slotLeft[slot] + "px";
+            el.style.top = (layout.railCy - layout.cardH / 2) + "px";
+          });
+        }
+
+        function buildRail(activeIdx, animateIn) {
+          rail.innerHTML = "";
+          const list = getFiltered();
+          if (list.length <= 1) return;
+
+          const count = Math.min(2, list.length - 1);
+          const enterOffset = 45 * layout.u;
+
+          for (let slotIdx = 0; slotIdx < count; slotIdx++) {
+            const prodIdx = (activeIdx + 1 + slotIdx) % list.length;
+            const product = list[prodIdx];
+            const el = document.createElement("div");
+            el.className = "packshot" + (product.printImg ? " has-print" : "");
+            el.setAttribute("role", "button");
+            el.setAttribute("tabindex", "0");
+            el.setAttribute("aria-label", "Experimentar " + product.title);
+            el.dataset.index = String(prodIdx);
+            el.dataset.slot = String(slotIdx);
+
+            el.style.width = layout.cardW + "px";
+            el.style.height = layout.cardH + "px";
+            el.style.left = layout.slotLeft[slotIdx] + "px";
+            el.style.top = (layout.railCy - layout.cardH / 2) + "px";
+
+            if (product.printImg) {
+              const img = document.createElement("img");
+              img.src = product.printImg;
+              img.alt = product.title;
+              img.decoding = "async";
+              el.appendChild(img);
+            } else {
+              el.appendChild(createPlaceholderContent(product, String(prodIdx + 1).padStart(2, "0")));
+            }
+
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (suppressNextClick) {
+                suppressNextClick = false;
+                return;
+              }
+              noteUserInput();
+              requestSwap(prodIdx);
+            });
+
+            el.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                noteUserInput();
+                requestSwap(prodIdx);
+              }
+            });
+
+            el.addEventListener("pointerenter", (e) => {
+              if (e.pointerType === "mouse") clearAutoplay();
+            });
+            el.addEventListener("pointerleave", (e) => {
+              if (e.pointerType === "mouse") scheduleAutoplay();
+            });
+
+            rail.appendChild(el);
+
+            if (animateIn && !REDUCED_MOTION) {
+              el.animate(
+                [
+                  { transform: "translateX(" + enterOffset + "px)", opacity: 0 },
+                  { transform: "translateX(0px)", opacity: 1 }
+                ],
+                { duration: 350, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "both" }
+              );
+            }
+          }
+        }
+
+        function renderPagination(index) {
+          const list = getFiltered();
+          pagination.innerHTML = "";
+          const total = list.length;
+          if (!total) return;
+
+          if (total <= 8) {
+            const grp = document.createElement("div");
+            grp.className = "dash-group";
+            for (let i = 0; i < total; i++) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "dash" + (i === index ? " active" : "");
+              btn.setAttribute("aria-label", list[i].title);
+              btn.addEventListener("click", () => {
+                noteUserInput();
+                requestSwap(i);
+              });
+              grp.appendChild(btn);
+            }
+            pagination.appendChild(grp);
+          } else {
+            const counter = document.createElement("span");
+            counter.className = "page-counter";
+            counter.textContent = String(index + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+
+            const track = document.createElement("div");
+            track.className = "page-track";
+            const fill = document.createElement("div");
+            fill.className = "page-fill";
+            const seg = Math.max(100 / total, 10);
+            const maxLeft = 100 - seg;
+            const leftPct = total > 1 ? (index / (total - 1)) * maxLeft : 0;
+            fill.style.width = seg + "%";
+            fill.style.transform = "translateX(" + (leftPct / (seg / 100)) + "%)";
+            track.appendChild(fill);
+
+            pagination.appendChild(counter);
+            pagination.appendChild(track);
+          }
+        }
+
+        function setPillContent(index) {
+          const list = getFiltered();
+          const p = list[index] || list[0];
+          if (!p) return;
+          const color = getColorObj(activeColorId);
+          eyebrowSub.textContent = p.sub.toUpperCase();
+          pillName.textContent = p.title;
+          pillSub.textContent = p.sub + " · " + color.name + " · Tam. " + activeSize;
+          pillPrice.textContent = formatPrice(p.price);
+
+          pillThumb.innerHTML = "";
+          const thumbSrc = p.thumbImg || p.printImg;
+          if (thumbSrc) {
+            const img = document.createElement("img");
+            img.src = thumbSrc;
+            img.alt = p.title;
+            pillThumb.appendChild(img);
+          } else {
+            pillThumb.textContent = p.sub.slice(0, 2).toUpperCase();
+          }
+        }
+
+        function setTitlePriceImmediate(index) {
+          const list = getFiltered();
+          const p = list[index] || list[0];
+          if (!p) return;
+          titleHeading.innerHTML = "";
+          const tSpan = document.createElement("span");
+          tSpan.textContent = p.title;
+          titleHeading.appendChild(tSpan);
+
+          priceMask.innerHTML = "";
+          const pSpan = document.createElement("span");
+          pSpan.textContent = formatPrice(p.price);
+          priceMask.appendChild(pSpan);
+        }
+
+        function isOverlayOpen() {
+          return managerDrawer.classList.contains("open") ||
+            bagDrawer.classList.contains("open") ||
+            collectionsMenu.classList.contains("open") ||
+            previewModal.classList.contains("open");
+        }
+
+        function isHoverPaused() {
+          if (cartPill.matches(":hover")) return true;
+          if (shopBtn.matches(":hover")) return true;
+          const packshots = rail.querySelectorAll(".packshot");
+          for (let i = 0; i < packshots.length; i++) {
+            if (packshots[i].matches(":hover")) return true;
+          }
+          return false;
+        }
+
+        function clearAutoplay() {
+          if (autoplayTimer !== null) {
+            clearTimeout(autoplayTimer);
+            autoplayTimer = null;
+          }
+        }
+
+        function noteUserInput() {
+          userHoldUntil = Date.now() + 6000;
+          clearAutoplay();
+          scheduleAutoplay();
+        }
+
+        function scheduleAutoplay() {
+          clearAutoplay();
+          if (REDUCED_MOTION || !revealDone || swapping || document.hidden || isDragging || isHoverPaused() || isOverlayOpen()) return;
+          if (getFiltered().length <= 1) return;
+
+          const delay = Math.max(2400, userHoldUntil - Date.now());
+          autoplayTimer = setTimeout(() => {
+            autoplayTimer = null;
+            if (REDUCED_MOTION || document.hidden || isDragging || isHoverPaused() || isOverlayOpen() || swapping) {
+              scheduleAutoplay();
+              return;
+            }
+            if (Date.now() < userHoldUntil) {
+              scheduleAutoplay();
+              return;
+            }
+            requestSwap((activeIndex + 1) % getFiltered().length);
+          }, delay);
+        }
+
+        function requestSwap(targetIndex) {
+          const list = getFiltered();
+          if (!list.length) return;
+          const target = ((targetIndex % list.length) + list.length) % list.length;
+
+          if (REDUCED_MOTION) {
+            instantSwap(target);
+            return;
+          }
+          if (swapping) {
+            queuedTarget = target === currentTarget ? null : target;
+            return;
+          }
+          if (target === activeIndex) {
+            scheduleAutoplay();
+            return;
+          }
+          runSwap(target);
+        }
+
+        function step(dir) {
+          const list = getFiltered();
+          if (list.length <= 1) return;
+          const base = swapping ? (queuedTarget !== null ? queuedTarget : currentTarget) : activeIndex;
+          const next = (base + dir + list.length) % list.length;
+          requestSwap(next);
+        }
+
+        function instantSwap(target) {
+          const list = getFiltered();
+          const targetP = list[target];
+          if (targetP && activePrintAdj.productId !== targetP.id) {
+            resetActivePrintAdj();
+          }
+          activeIndex = target;
+          currentTarget = target;
+          queuedTarget = null;
+          setWornImmediate(target);
+          setTitlePriceImmediate(target);
+          buildRail(target, false);
+          renderPagination(target);
+          setPillContent(target);
+          applyPrintSettings();
+          applySizeAndColorUI();
+        }
+
+        function runSwap(target) {
+          const list = getFiltered();
+          const productT = list[target];
+          if (!productT) return;
+
+          if (activePrintAdj.productId !== productT.id) {
+            resetActivePrintAdj();
+          }
+
+          swapping = true;
+          clearAutoplay();
+          currentTarget = target;
+
+          // Keep old chest print visible while new print dissolves in over the model's black tee
+          const oldWorn = chestStage.querySelector(".worn-print.on");
+          const newWorn = createWornPrintNode(productT);
+          newWorn.style.zIndex = "2";
+          newWorn.style.opacity = "0";
+          newWorn.classList.add("on");
+          chestStage.appendChild(newWorn);
+
+          // Grab or create flyer artwork from right rail
+          const existingPackshots = Array.from(rail.querySelectorAll(".packshot"));
+          let flyerEl = existingPackshots.find((el) => Number(el.dataset.index) === target) || null;
+          const wasInRail = flyerEl !== null;
+
+          existingPackshots.forEach((el) => {
+            if (el === flyerEl) return;
+            el.style.pointerEvents = "none";
+            el.animate([{ opacity: 1 }, { opacity: 0 }], {
+              delay: 100,
+              duration: 200,
+              easing: "linear",
+              fill: "forwards"
+            });
+          });
+
+          let startLeft, startTop, startW, startH;
+          if (wasInRail) {
+            const rect = flyerEl.getBoundingClientRect();
+            startLeft = rect.left;
+            startTop = rect.top;
+            startW = rect.width;
+            startH = rect.height;
+            flyerEl.getAnimations().forEach((a) => a.cancel());
+            flyerEl.remove();
+            flyerEl.className = "flyer";
+            flyerEl.style.left = startLeft + "px";
+            flyerEl.style.top = startTop + "px";
+            flyerEl.style.width = startW + "px";
+            flyerEl.style.height = startH + "px";
+            flyerEl.style.transform = "";
+            flyerEl.style.opacity = "1";
+            hero.appendChild(flyerEl);
+          } else {
+            startW = layout.cardW;
+            startH = layout.cardH;
+            startLeft = layout.slotLeft[0];
+            startTop = layout.railCy - startH / 2;
+            flyerEl = document.createElement("div");
+            flyerEl.className = "flyer";
+            flyerEl.style.width = startW + "px";
+            flyerEl.style.height = startH + "px";
+            flyerEl.style.left = startLeft + "px";
+            flyerEl.style.top = startTop + "px";
+            flyerEl.style.opacity = "0";
+            if (productT.printImg) {
+              const img = document.createElement("img");
+              img.src = productT.printImg;
+              img.alt = productT.title;
+              flyerEl.appendChild(img);
+            } else {
+              flyerEl.appendChild(createPlaceholderContent(productT, String(target + 1).padStart(2, "0")));
+            }
+            hero.appendChild(flyerEl);
+          }
+
+          // Fly precisely onto the active size model's chest center using THIS print's own saved adjustment
+          const model = getSizeModel(activeSize);
+          const targetAdj = getPrintAdj(productT.id);
+          const startCx = startLeft + startW / 2;
+          const startCy = startTop + startH / 2;
+          const endCx = layout.ox + (model.chest.cx + targetAdj.offsetX) * layout.ps;
+          const endCy = layout.oy + (model.chest.cy + targetAdj.offsetY) * layout.ps;
+          const targetW = model.chest.width * layout.ps * targetAdj.scale;
+          const dx = endCx - startCx;
+          const dy = endCy - startCy;
+          const k = targetW / Math.max(1, startW);
+
+          // Glide transform (60–1010 ms)
+          flyerEl.animate(
+            [
+              { transform: "translate(0px, 0px) scale(1)" },
+              { transform: "translate(" + dx + "px, " + dy + "px) scale(" + k + ")" }
+            ],
+            {
+              delay: 60,
+              duration: 950,
+              easing: "cubic-bezier(0.22, 0.9, 0.3, 1)",
+              fill: "both"
+            }
+          );
+
+          // Flyer opacity (60–1070 ms)
+          const opacityFrames = wasInRail
+            ? [
+                { opacity: 1, offset: 0 },
+                { opacity: 1, offset: 0.45 },
+                { opacity: 0.65, offset: 0.72 },
+                { opacity: 0, offset: 1 }
+              ]
+            : [
+                { opacity: 0, offset: 0 },
+                { opacity: 1, offset: 0.18 },
+                { opacity: 1, offset: 0.45 },
+                { opacity: 0.65, offset: 0.72 },
+                { opacity: 0, offset: 1 }
+              ];
+          flyerEl.animate(opacityFrames, {
+            delay: 60,
+            duration: 1010,
+            easing: "ease-in-out",
+            fill: "both"
+          }).onfinish = () => flyerEl.remove();
+
+          // Masked title & price roll
+          const oldTitleSpan = titleHeading.querySelector("span");
+          const oldPriceSpan = priceMask.querySelector("span");
+          const newTitleSpan = document.createElement("span");
+          newTitleSpan.textContent = productT.title;
+          const newPriceSpan = document.createElement("span");
+          newPriceSpan.textContent = formatPrice(productT.price);
+
+          if (oldTitleSpan) {
+            oldTitleSpan.style.position = "absolute";
+            oldTitleSpan.style.top = "0";
+            oldTitleSpan.style.left = "0";
+            oldTitleSpan.style.right = "0";
+            oldTitleSpan.animate(
+              [{ transform: "translateY(0%)" }, { transform: "translateY(-105%)" }],
+              { delay: 100, duration: 250, easing: "cubic-bezier(0.55, 0, 0.8, 0.3)", fill: "forwards" }
+            ).onfinish = () => oldTitleSpan.remove();
+          }
+
+          if (oldPriceSpan) {
+            oldPriceSpan.style.position = "absolute";
+            oldPriceSpan.style.top = "0";
+            oldPriceSpan.style.left = "0";
+            oldPriceSpan.style.right = "0";
+            oldPriceSpan.animate(
+              [{ transform: "translateY(0%)" }, { transform: "translateY(-105%)" }],
+              { delay: 100, duration: 250, easing: "cubic-bezier(0.55, 0, 0.8, 0.3)", fill: "forwards" }
+            ).onfinish = () => oldPriceSpan.remove();
+          }
+
+          titleHeading.appendChild(newTitleSpan);
+          priceMask.appendChild(newPriceSpan);
+
+          newTitleSpan.animate(
+            [{ transform: "translateY(105%)" }, { transform: "translateY(0%)" }],
+            { delay: 350, duration: 450, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "both" }
+          ).onfinish = () => {
+            newTitleSpan.style.transform = "";
+          };
+
+          newPriceSpan.animate(
+            [{ transform: "translateY(105%)" }, { transform: "translateY(0%)" }],
+            { delay: 350, duration: 450, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "both" }
+          ).onfinish = () => {
+            newPriceSpan.style.transform = "";
+          };
+
+          // Cross-dissolve chest print on the model's tee using THIS print's own opacity (420–1180 ms)
+          const wornAnim = newWorn.animate(
+            [{ opacity: 0 }, { opacity: targetAdj.opacity }],
+            { delay: 420, duration: 760, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "both" }
+          );
+          wornAnim.onfinish = () => {
+            if (oldWorn && oldWorn !== newWorn) oldWorn.remove();
+            newWorn.style.zIndex = "1";
+            newWorn.style.opacity = "";
+            wornAnim.cancel();
+          };
+
+          // Rebuild rail, update pagination, crossfade cart pill (600 ms)
+          setTimeout(() => {
+            buildRail(target, true);
+            renderPagination(target);
+
+            const pillEls = [pillThumb, pillMeta, pillPrice];
+            const outAnims = pillEls.map((el) =>
+              el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "linear", fill: "forwards" })
+            );
+            outAnims[0].onfinish = () => {
+              setPillContent(target);
+              pillEls.forEach((el, i) => {
+                outAnims[i].cancel();
+                const inAnim = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear", fill: "both" });
+                inAnim.onfinish = () => {
+                  el.style.opacity = "1";
+                  inAnim.cancel();
+                };
+              });
+            };
+          }, 600);
+
+          // Complete swap (1200 ms)
+          setTimeout(() => {
+            activeIndex = target;
+            swapping = false;
+            chestStage.querySelectorAll(".worn-print").forEach((n) => {
+              if (n !== newWorn) n.remove();
+            });
+            newWorn.style.zIndex = "1";
+            newWorn.style.opacity = "";
+            applyPrintSettings();
+            applySizeAndColorUI();
+
+            if (queuedTarget !== null && queuedTarget !== activeIndex) {
+              const next = queuedTarget;
+              queuedTarget = null;
+              runSwap(next);
+            } else {
+              queuedTarget = null;
+              scheduleAutoplay();
+            }
+          }, 1200);
+        }
+
+        // Sub-brand filtering
+        function setSubFilter(sub) {
+          activeSubFilter = sub;
+          collectionsMenu.classList.remove("open");
+          collectionsBtn.setAttribute("aria-expanded", "false");
+
+          subNavButtons.forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+          menuSubButtons.forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+
+          activeIndex = 0;
+          currentTarget = 0;
+          queuedTarget = null;
+          swapping = false;
+          const nextFirst = getFiltered()[0];
+          if (!nextFirst || activePrintAdj.productId !== nextFirst.id) {
+            resetActivePrintAdj();
+          }
+          setWornImmediate(0);
+          setTitlePriceImmediate(0);
+          buildRail(0, true);
+          renderPagination(0);
+          setPillContent(0);
+          applyPrintSettings();
+          applySizeAndColorUI();
+          noteUserInput();
+        }
+
+        subNavButtons.forEach((btn) => btn.addEventListener("click", () => setSubFilter(btn.dataset.sub)));
+        menuSubButtons.forEach((btn) => btn.addEventListener("click", () => setSubFilter(btn.dataset.sub)));
+
+        collectionsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const open = collectionsMenu.classList.toggle("open");
+          collectionsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          if (open) clearAutoplay();
+          else scheduleAutoplay();
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".nav-left")) {
+            collectionsMenu.classList.remove("open");
+            collectionsBtn.setAttribute("aria-expanded", "false");
+            scheduleAutoplay();
+          }
+        });
+
+        // Drawers
+        function openDrawer(drawer) {
+          collectionsMenu.classList.remove("open");
+          collectionsBtn.setAttribute("aria-expanded", "false");
+          managerDrawer.classList.remove("open");
+          bagDrawer.classList.remove("open");
+          drawer.classList.add("open");
+          drawerBackdrop.classList.add("open");
+          clearAutoplay();
+        }
+
+        function closeDrawers() {
+          managerDrawer.classList.remove("open");
+          bagDrawer.classList.remove("open");
+          drawerBackdrop.classList.remove("open");
+          scheduleAutoplay();
+        }
+
+        openManagerFromMenu.addEventListener("click", () => {
+          renderAssetList();
+          openDrawer(managerDrawer);
+        });
+        managerBtn.addEventListener("click", () => {
+          renderAssetList();
+          openDrawer(managerDrawer);
+        });
+        closeManagerBtn.addEventListener("click", closeDrawers);
+        navBagBtn.addEventListener("click", () => {
+          renderBagDrawer();
+          openDrawer(bagDrawer);
+        });
+        closeBagBtn.addEventListener("click", closeDrawers);
+        drawerBackdrop.addEventListener("click", closeDrawers);
+
+        function renderAssetList() {
+          assetList.innerHTML = "";
+          const items = drawerTab === "all" ? catalog : catalog.filter((p) => p.sub === drawerTab);
+
+          items.forEach((p) => {
+            const row = document.createElement("div");
+            row.className = "asset-row";
+
+            const thumb = document.createElement("div");
+            thumb.className = "asset-thumb";
+            const src = p.thumbImg || p.printImg;
+            if (src) {
+              const img = document.createElement("img");
+              img.src = src;
+              img.alt = p.title;
+              thumb.appendChild(img);
+            } else {
+              thumb.textContent = "IMG";
+            }
+
+            const info = document.createElement("div");
+            info.className = "asset-info";
+            const name = document.createElement("div");
+            name.className = "asset-name";
+            name.textContent = p.title;
+            const file = document.createElement("div");
+            file.className = "asset-file";
+            file.textContent = p.file + (p.printImg ? " · No modelo" : " · Pendente");
+            const ctag = document.createElement("div");
+            ctag.className = "asset-compat-tag";
+            ctag.textContent = getCompatObj(p.compat).label;
+            info.appendChild(name);
+            info.appendChild(file);
+            info.appendChild(ctag);
+
+            const ctrls = document.createElement("div");
+            ctrls.className = "asset-controls";
+
+            const select = document.createElement("select");
+            select.className = "asset-select";
+            select.setAttribute("aria-label", "Submarca de " + p.title);
+            SUB_BRANDS.forEach((sb) => {
+              const opt = document.createElement("option");
+              opt.value = sb;
+              opt.textContent = sb;
+              if (p.sub === sb) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.addEventListener("change", () => {
+              p.sub = select.value;
+              persistMeta();
+              updateCounts();
+              if (activeSubFilter !== "all") {
+                activeIndex = 0;
+                currentTarget = 0;
+              }
+              refreshCurrentViews();
+              renderAssetList();
+            });
+
+            const compatSelect = document.createElement("select");
+            compatSelect.className = "asset-select";
+            compatSelect.setAttribute("aria-label", "Cor permitida de " + p.title);
+            Object.keys(COMPAT_PROFILES).forEach((key) => {
+              const opt = document.createElement("option");
+              opt.value = key;
+              opt.textContent = COMPAT_PROFILES[key].label;
+              if ((p.compat || "all") === key) opt.selected = true;
+              compatSelect.appendChild(opt);
+            });
+            compatSelect.addEventListener("change", () => {
+              p.compat = compatSelect.value;
+              persistMeta();
+              applySizeAndColorUI();
+              renderAssetList();
+            });
+
+            const uploadOne = document.createElement("button");
+            uploadOne.type = "button";
+            uploadOne.className = "asset-btn";
+            uploadOne.textContent = p.printImg ? "Trocar" : "Enviar";
+            uploadOne.addEventListener("click", () => {
+              pendingSingleId = p.id;
+              singleFileInput.value = "";
+              singleFileInput.click();
+            });
+
+            ctrls.appendChild(select);
+            ctrls.appendChild(compatSelect);
+            ctrls.appendChild(uploadOne);
+            row.appendChild(thumb);
+            row.appendChild(info);
+            row.appendChild(ctrls);
+            assetList.appendChild(row);
+          });
+        }
+
+        drawerTabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            drawerTab = tab.dataset.tab;
+            drawerTabs.forEach((t) => t.classList.toggle("active", t === tab));
+            renderAssetList();
+          });
+        });
+
+        function refreshCurrentViews() {
+          const list = getFiltered();
+          if (activeIndex >= list.length) activeIndex = 0;
+          currentTarget = activeIndex;
+          setWornImmediate(activeIndex);
+          setTitlePriceImmediate(activeIndex);
+          buildRail(activeIndex, false);
+          renderPagination(activeIndex);
+          setPillContent(activeIndex);
+          applyPrintSettings();
+          applySizeAndColorUI();
+        }
+
+        async function persistMeta() {
+          const meta = catalog.map((p) => ({
+            id: p.id,
+            file: p.file,
+            title: p.title,
+            sub: p.sub,
+            price: UNIFORM_PRICE,
+            compat: p.compat || "all"
+          }));
+          await dbSet("catalogMeta", meta);
+        }
+
+        async function handleBaseFile(file) {
+          if (!file || !file.type.startsWith("image/")) return;
+          const dataUrl = await readFileAsDataUrl(file);
+          hasCustomBase = true;
+          plateBase.src = dataUrl;
+          plateBase.classList.add("custom");
+          shirtTint.classList.remove("active");
+          await dbSet("baseShirt", dataUrl);
+          uploadFeedback.textContent = "Foto base atualizada: " + file.name;
+        }
+
+        async function handleBatchFiles(files) {
+          const imgs = Array.from(files || []).filter((f) => f.type.startsWith("image/"));
+          if (!imgs.length) return;
+
+          const chosenCompat = (batchCompatSelect && batchCompatSelect.value) || "all";
+          let matched = 0;
+          let added = 0;
+
+          for (const file of imgs) {
+            const normFile = normalizeName(file.name);
+            const normBase = stripExt(file.name);
+            const dataUrl = await readFileAsDataUrl(file);
+
+            const target = catalog.find(
+              (p) => normalizeName(p.file) === normFile || stripExt(p.file) === normBase
+            );
+
+            if (target) {
+              target.printImg = dataUrl;
+              target.thumbImg = dataUrl;
+              target.compat = chosenCompat;
+              await dbSet("img:" + target.id, dataUrl);
+              matched++;
+            } else {
+              const id = "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+              const sub = activeSubFilter === "all" ? "Faith" : activeSubFilter;
+              catalog.push({
+                id,
+                file: file.name,
+                title: titleFromFile(file.name),
+                sub,
+                price: UNIFORM_PRICE,
+                compat: chosenCompat,
+                printImg: dataUrl,
+                thumbImg: dataUrl
+              });
+              await dbSet("img:" + id, dataUrl);
+              added++;
+            }
+          }
+
+          await persistMeta();
+          updateCounts();
+          refreshCurrentViews();
+          renderAssetList();
+          uploadFeedback.textContent = matched + " associada(s)" + (added ? ", " + added + " nova(s) adicionada(s)" : "") + " (" + getCompatObj(chosenCompat).label + ").";
+        }
+
+        uploadBaseBtn.addEventListener("click", () => {
+          baseFileInput.value = "";
+          baseFileInput.click();
+        });
+        baseFileInput.addEventListener("change", () => {
+          if (baseFileInput.files && baseFileInput.files[0]) handleBaseFile(baseFileInput.files[0]);
+        });
+        resetBaseBtn.addEventListener("click", async () => {
+          hasCustomBase = false;
+          plateBase.classList.remove("custom");
+          await dbDel("baseShirt");
+          applySizeAndColorUI();
+          uploadFeedback.textContent = "Modelo padrão restaurado.";
+        });
+
+        uploadBatchBtn.addEventListener("click", () => {
+          batchFileInput.value = "";
+          batchFileInput.click();
+        });
+        batchFileInput.addEventListener("change", () => handleBatchFiles(batchFileInput.files));
+
+        singleFileInput.addEventListener("change", async () => {
+          const file = singleFileInput.files && singleFileInput.files[0];
+          if (!file || !pendingSingleId) return;
+          const target = catalog.find((p) => p.id === pendingSingleId);
+          if (!target) return;
+          const dataUrl = await readFileAsDataUrl(file);
+          target.printImg = dataUrl;
+          target.thumbImg = dataUrl;
+          await dbSet("img:" + target.id, dataUrl);
+          updateCounts();
+          refreshCurrentViews();
+          renderAssetList();
+          uploadFeedback.textContent = "Estampa atualizada para " + target.title + ".";
+          pendingSingleId = null;
+        });
+
+        dropZone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          dropZone.classList.add("dragover");
+        });
+        dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+        dropZone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("dragover");
+          if (e.dataTransfer && e.dataTransfer.files) handleBatchFiles(e.dataTransfer.files);
+        });
+        dropZone.addEventListener("click", (e) => {
+          if (e.target === uploadBatchBtn) return;
+          batchFileInput.value = "";
+          batchFileInput.click();
+        });
+
+        [scaleSlider, offsetXSlider, offsetYSlider, opacitySlider].forEach((slider) => {
+          slider.addEventListener("input", () => {
+            const p = getActiveProduct();
+            if (!p) return;
+            const sc = Number(scaleSlider.value);
+            const exact = PAPER_SIZES.find((ps) => Math.abs(ps.scale - sc) < 0.025);
+            activePrintAdj = {
+              productId: p.id,
+              adj: {
+                scale: sc,
+                paper: exact ? exact.id : "",
+                offsetX: Number(offsetXSlider.value),
+                offsetY: Number(offsetYSlider.value),
+                opacity: Number(opacitySlider.value)
+              }
+            };
+            applyPrintSettings();
+          });
+        });
+
+        if (resetAdjBtn) {
+          resetAdjBtn.addEventListener("click", () => {
+            resetActivePrintAdj();
+            applyPrintSettings();
+          });
+        }
+
+        // Cart + visual mockup generator + WhatsApp checkout
+        const imageCache = new Map();
+        let activePreviewModalItem = null;
+
+        function loadCanvasImg(src) {
+          if (!src) return Promise.resolve(null);
+          if (imageCache.has(src)) return imageCache.get(src);
+          const p = new Promise((resolve) => {
+            const im = new Image();
+            im.decoding = "async";
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = src;
+          });
+          imageCache.set(src, p);
+          return p;
+        }
+
+        function setWaHint(msg, ok) {
+          if (!waHint) return;
+          waHint.textContent = msg || "";
+          waHint.classList.toggle("ok", Boolean(ok));
+        }
+
+        function downloadBlobFile(blob, filename) {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+
+        function downloadDataUrlFile(dataUrl, filename) {
+          if (!dataUrl) return;
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        function canvasToBlob(canvas) {
+          return new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), "image/png", 0.94);
+          });
+        }
+
+        async function renderItemPreviewCanvas(item, opts) {
+          const withCaption = !opts || opts.withCaption !== false;
+          const model = getSizeModel(item.size);
+          const color = getColorObj(item.colorId);
+          const product = catalog.find((p) => p.id === item.id);
+          const adj = item.adj || getPrintAdj(item.id);
+          const dims = getPaperDimsForScale(adj.scale);
+          const crop = model.previewCrop || { x: 640, y: 120, w: 768, h: 980 };
+
+          const realColorSrc = !hasCustomBase && model.colorPlates && model.colorPlates[color.id];
+          const baseSrc = hasCustomBase ? plateBase.src : (realColorSrc || model.img);
+          const needTint = !hasCustomBase && !realColorSrc && color.id !== "black";
+
+          const [baseImg, maskImg, shadeImg, printImg] = await Promise.all([
+            loadCanvasImg(baseSrc),
+            needTint ? loadCanvasImg(model.mask) : Promise.resolve(null),
+            needTint ? loadCanvasImg(model.shade) : Promise.resolve(null),
+            product && product.printImg ? loadCanvasImg(product.printImg) : Promise.resolve(null)
+          ]);
+
+          const outW = 540;
+          const imgH = Math.round(outW * (crop.h / crop.w));
+          const capH = withCaption ? 86 : 0;
+
+          const canvas = document.createElement("canvas");
+          canvas.width = outW;
+          canvas.height = imgH + capH;
+          const ctx = canvas.getContext("2d");
+
+          // Background matches studio wall
+          ctx.fillStyle = "#dce5ec";
+          ctx.fillRect(0, 0, outW, imgH);
+
+          const scaleX = outW / crop.w;
+          const scaleY = imgH / crop.h;
+
+          if (baseImg) {
+            if (hasCustomBase) {
+              const r = Math.min(PLATE_W / baseImg.naturalWidth, PLATE_H / baseImg.naturalHeight);
+              const dw = baseImg.naturalWidth * r;
+              const dh = baseImg.naturalHeight * r;
+              const dx = (PLATE_W - dw) / 2;
+              const dy = (PLATE_H - dh) / 2;
+              ctx.drawImage(baseImg, (dx - crop.x) * scaleX, (dy - crop.y) * scaleY, dw * scaleX, dh * scaleY);
+            } else {
+              ctx.drawImage(baseImg, crop.x, crop.y, crop.w, crop.h, 0, 0, outW, imgH);
+            }
+          }
+
+          // Composite alpha-masked recolor when no real studio photo exists (XL, 2XL, 3XL)
+          if (needTint && maskImg && shadeImg) {
+            const off = document.createElement("canvas");
+            off.width = outW;
+            off.height = imgH;
+            const octx = off.getContext("2d");
+            octx.fillStyle = color.hex;
+            octx.fillRect(0, 0, outW, imgH);
+
+            octx.save();
+            octx.globalCompositeOperation = "multiply";
+            octx.filter = "brightness(" + (color.shadeBright || 1.05) + ")";
+            octx.drawImage(shadeImg, crop.x * 0.5, crop.y * 0.5, crop.w * 0.5, crop.h * 0.5, 0, 0, outW, imgH);
+            octx.restore();
+
+            octx.save();
+            octx.globalCompositeOperation = "destination-in";
+            octx.drawImage(maskImg, crop.x * 0.5, crop.y * 0.5, crop.w * 0.5, crop.h * 0.5, 0, 0, outW, imgH);
+            octx.restore();
+
+            ctx.drawImage(off, 0, 0);
+          }
+
+          // Draw exact adjusted chest print (size, offsetX, offsetY, opacity)
+          if (printImg && isProductCompatible(product, color.id)) {
+            const ch = model.chest;
+            const iw = printImg.naturalWidth || 1;
+            const ih = printImg.naturalHeight || 1;
+            const fit = Math.min(ch.width / iw, ch.height / ih);
+            const dw = iw * fit;
+            const dh = ih * fit;
+
+            ctx.save();
+            ctx.globalAlpha = typeof adj.opacity === "number" ? adj.opacity : 0.96;
+            const cxPlate = ch.left + ch.width / 2 + (Number(adj.offsetX) || 0);
+            const cyPlate = ch.top + ch.height / 2 + (Number(adj.offsetY) || 0);
+            const cxOut = (cxPlate - crop.x) * scaleX;
+            const cyOut = (cyPlate - crop.y) * scaleY;
+            const sc = typeof adj.scale === "number" ? adj.scale : 1;
+            ctx.translate(cxOut, cyOut);
+            ctx.scale(sc, sc);
+            ctx.drawImage(printImg, (-dw / 2) * scaleX, (-dh / 2) * scaleY, dw * scaleX, dh * scaleY);
+            ctx.restore();
+          }
+
+          if (withCaption) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, imgH, outW, capH);
+            ctx.fillStyle = "rgba(24,34,45,0.08)";
+            ctx.fillRect(0, imgH, outW, 1);
+
+            ctx.fillStyle = "#18222d";
+            ctx.font = "700 17px Inter, Arial, sans-serif";
+            const safeTitle = item.title.length > 34 ? item.title.slice(0, 32) + "…" : item.title;
+            ctx.fillText(safeTitle, 18, imgH + 30);
+
+            ctx.fillStyle = "#56616a";
+            ctx.font = "500 13px Inter, Arial, sans-serif";
+            ctx.fillText(
+              item.sub + " · " + item.colorName + " · Tam. " + item.size + " · " + dims.label + " (" + formatCm(dims.wCm) + "×" + formatCm(dims.hCm) + " cm)",
+              18,
+              imgH + 54
+            );
+
+            ctx.fillStyle = "#18222d";
+            ctx.font = "600 13px Inter, Arial, sans-serif";
+            ctx.fillText(
+              "Qtd: " + item.qty + "  ·  " + formatPrice(item.price * item.qty) + "  ·  " + orderId,
+              18,
+              imgH + 74
+            );
+          }
+
+          return canvas;
+        }
+
+        async function ensureItemPreview(item) {
+          try {
+            const canvas = await renderItemPreviewCanvas(item, { withCaption: true });
+            item.previewUrl = canvas.toDataURL("image/jpeg", 0.9);
+            if (bagDrawer.classList.contains("open")) {
+              const imgEl = bagBody.querySelector('img[data-preview-key="' + CSS.escape(item.key) + '"]');
+              if (imgEl) imgEl.src = item.previewUrl;
+            }
+          } catch (_) {
+            /* ignore canvas errors gracefully */
+          }
+        }
+
+        async function renderOrderSheetBlob() {
+          if (!bagItems.length) return null;
+          if (bagItems.length === 1) {
+            const single = await renderItemPreviewCanvas(bagItems[0], { withCaption: true });
+            return canvasToBlob(single);
+          }
+
+          const canvases = await Promise.all(bagItems.map((it) => renderItemPreviewCanvas(it, { withCaption: true })));
+          const cols = 2;
+          const rows = Math.ceil(canvases.length / cols);
+          const pad = 24;
+          const gap = 20;
+          const headH = 88;
+          const cardW = 460;
+          const cardH = Math.max(...canvases.map((c) => Math.round(c.height * (cardW / c.width))));
+          const totalW = pad * 2 + cols * cardW + gap;
+          const totalH = headH + pad + rows * cardH + (rows - 1) * gap + pad;
+
+          const sheet = document.createElement("canvas");
+          sheet.width = totalW;
+          sheet.height = totalH;
+          const ctx = sheet.getContext("2d");
+
+          ctx.fillStyle = "#dee4e8";
+          ctx.fillRect(0, 0, totalW, totalH);
+
+          // Minimal brand header
+          ctx.fillStyle = "#f5f7f8";
+          ctx.fillRect(0, 0, totalW, headH);
+          ctx.fillStyle = "#18222d";
+          ctx.font = "800 24px Archivo, Inter, Arial, sans-serif";
+          ctx.fillText("NKOSI KINTUADI", pad, 42);
+          ctx.fillStyle = "#56616a";
+          ctx.font = "500 15px Inter, Arial, sans-serif";
+          const subtotal = bagItems.reduce((s, it) => s + it.price * it.qty, 0);
+          ctx.fillText("Pedido: " + orderId + "  ·  " + bagItems.reduce((s, it) => s + it.qty, 0) + " peça(s)  ·  Total: " + formatPrice(subtotal), pad, 68);
+
+          canvases.forEach((c, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const x = pad + col * (cardW + gap);
+            const y = headH + pad + row * (cardH + gap);
+            const drawH = Math.round(c.height * (cardW / c.width));
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(x, y, cardW, cardH);
+            ctx.drawImage(c, x, y, cardW, Math.min(cardH, drawH));
+          });
+
+          return canvasToBlob(sheet);
+        }
+
+        function openPreviewModal(item) {
+          activePreviewModalItem = item;
+          previewModalTitle.textContent = item.title + " — " + item.colorName + " · Tam. " + item.size;
+          if (item.previewUrl) {
+            previewModalImg.src = item.previewUrl;
+          } else {
+            previewModalImg.removeAttribute("src");
+            ensureItemPreview(item).then(() => {
+              if (activePreviewModalItem === item && item.previewUrl) {
+                previewModalImg.src = item.previewUrl;
+              }
+            });
+          }
+          previewModal.classList.add("open");
+        }
+
+        function closePreviewModal() {
+          previewModal.classList.remove("open");
+          activePreviewModalItem = null;
+        }
+
+        closePreviewModalBtn.addEventListener("click", closePreviewModal);
+        closePreviewModalBtn2.addEventListener("click", closePreviewModal);
+        previewModal.addEventListener("click", (e) => {
+          if (e.target === previewModal) closePreviewModal();
+        });
+        downloadSinglePreviewBtn.addEventListener("click", async () => {
+          if (!activePreviewModalItem) return;
+          const item = activePreviewModalItem;
+          const canvas = await renderItemPreviewCanvas(item, { withCaption: true });
+          const safe = item.id.replace(/[^a-z0-9_-]/gi, "_");
+          downloadDataUrlFile(canvas.toDataURL("image/png"), "nkosi-kintuadi-" + safe + "-" + item.colorId + "-" + item.size + ".png");
+          setWaHint("Foto salva! Anexe no WhatsApp para mostrar a estampa.", true);
+        });
+
+        function buildWhatsAppMessage(subtotal) {
+          const lines = [
+            "Olá Nkosi Kintuadi! Quero confirmar o meu pedido:",
+            "Nº do Pedido: " + orderId,
+            ""
+          ];
+          bagItems.forEach((it) => {
+            const adj = it.adj || DEFAULT_PRINT_ADJ;
+            const dims = getPaperDimsForScale(adj.scale);
+            lines.push(
+              "• " + it.title + " (" + it.sub + ") — Cor: " + it.colorName +
+              " | Tam: " + it.size + " | Estampa: " + dims.label + " (" + formatCm(dims.wCm) + "×" + formatCm(dims.hCm) + " cm)" +
+              " | Qtd: " + it.qty + " — " + formatPrice(it.price * it.qty)
+            );
+          });
+          lines.push("");
+          lines.push("Total: " + formatPrice(subtotal));
+          lines.push("Prévia visual da(s) t-shirt(s): enviada em anexo nesta conversa.");
+          return lines.join("\n");
+        }
+
+        function renderBagBadge() {
+          const totalQty = bagItems.reduce((sum, it) => sum + it.qty, 0);
+          bagBadge.textContent = String(totalQty);
+        }
+
+        function renderBagDrawer() {
+          bagBody.innerHTML = "";
+          bagOrderIdEl.textContent = orderId;
+          if (!bagItems.length) {
+            const empty = document.createElement("p");
+            empty.className = "bag-empty";
+            empty.textContent = "Seu carrinho está vazio.";
+            bagBody.appendChild(empty);
+            bagSubtotal.textContent = "0 Kz";
+            waPrimaryBtn.classList.add("disabled");
+            waSecondaryBtn.classList.add("disabled");
+            waShareBtn.disabled = true;
+            waPrimaryBtn.href = "https://wa.me/" + WA_NUMBER_PRIMARY;
+            waSecondaryBtn.href = "https://wa.me/" + WA_NUMBER_SECONDARY;
+            bagClearBtn.hidden = true;
+            setWaHint("", false);
+            return;
+          }
+
+          let subtotal = 0;
+          bagItems.forEach((it) => {
+            subtotal += it.price * it.qty;
+            const adj = it.adj || DEFAULT_PRINT_ADJ;
+            const dims = getPaperDimsForScale(adj.scale);
+            const row = document.createElement("div");
+            row.className = "bag-item";
+
+            const thumbBtn = document.createElement("button");
+            thumbBtn.type = "button";
+            thumbBtn.className = "bag-thumb-btn";
+            thumbBtn.title = "Ver prévia no modelo";
+            thumbBtn.setAttribute("aria-label", "Ver prévia de " + it.title + " no modelo");
+            thumbBtn.addEventListener("click", () => openPreviewModal(it));
+
+            const product = catalog.find((p) => p.id === it.id);
+            const fallbackSrc = product && (product.thumbImg || product.printImg);
+            const imgSrc = it.previewUrl || fallbackSrc;
+            if (imgSrc) {
+              const img = document.createElement("img");
+              img.src = imgSrc;
+              img.alt = it.title + " no modelo";
+              img.dataset.previewKey = it.key;
+              thumbBtn.appendChild(img);
+            } else {
+              thumbBtn.textContent = it.sub.slice(0, 2).toUpperCase();
+            }
+
+            if (!it.previewUrl) {
+              ensureItemPreview(it);
+            }
+
+            const info = document.createElement("div");
+            info.className = "asset-info";
+            const nm = document.createElement("div");
+            nm.className = "asset-name";
+            nm.textContent = it.title;
+            const meta = document.createElement("div");
+            meta.className = "asset-file";
+            meta.textContent = it.sub + " · " + it.colorName + " · Tam. " + it.size + " · " + dims.label + " · Qtd " + it.qty + " · " + formatPrice(it.price * it.qty);
+            info.appendChild(nm);
+            info.appendChild(meta);
+
+            const rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "asset-btn";
+            rm.textContent = "Remover";
+            rm.addEventListener("click", () => {
+              bagItems = bagItems.filter((x) => x.key !== it.key);
+              renderBagBadge();
+              renderBagDrawer();
+            });
+
+            row.appendChild(thumbBtn);
+            row.appendChild(info);
+            row.appendChild(rm);
+            bagBody.appendChild(row);
+          });
+
+          bagSubtotal.textContent = formatPrice(subtotal);
+          const encoded = encodeURIComponent(buildWhatsAppMessage(subtotal));
+          waPrimaryBtn.href = "https://wa.me/" + WA_NUMBER_PRIMARY + "?text=" + encoded;
+          waSecondaryBtn.href = "https://wa.me/" + WA_NUMBER_SECONDARY + "?text=" + encoded;
+          waPrimaryBtn.classList.remove("disabled");
+          waSecondaryBtn.classList.remove("disabled");
+          waShareBtn.disabled = false;
+          bagClearBtn.hidden = false;
+        }
+
+        async function handleShareOrderVisual() {
+          if (!bagItems.length) return;
+          const prevLabel = waShareLabel.textContent;
+          waShareBtn.disabled = true;
+          waShareLabel.textContent = "A gerar prévia...";
+          try {
+            const blob = await renderOrderSheetBlob();
+            if (!blob) throw new Error("Falha ao gerar imagem");
+            const filename = "nkosi-kintuadi-" + orderId + ".png";
+            const file = new File([blob], filename, { type: "image/png" });
+            const subtotal = bagItems.reduce((s, it) => s + it.price * it.qty, 0);
+            const text = buildWhatsAppMessage(subtotal);
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file], title: "Pedido " + orderId, text });
+                setWaHint("Partilhado com sucesso!", true);
+                return;
+              } catch (err) {
+                if (err && err.name === "AbortError") return;
+              }
+            }
+
+            downloadBlobFile(blob, filename);
+            setWaHint("Foto salva (" + filename + "). Anexe no WhatsApp junto com o pedido!", true);
+          } catch (_) {
+            setWaHint("Não foi possível gerar a foto agora. Tente novamente.", false);
+          } finally {
+            waShareBtn.disabled = !bagItems.length;
+            waShareLabel.textContent = prevLabel;
+          }
+        }
+
+        waShareBtn.addEventListener("click", handleShareOrderVisual);
+
+        [waPrimaryBtn, waSecondaryBtn].forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!bagItems.length) return;
+            const filename = "nkosi-kintuadi-" + orderId + ".png";
+            renderOrderSheetBlob().then((blob) => {
+              if (blob) {
+                downloadBlobFile(blob, filename);
+                setWaHint("Foto do pedido salva! Anexe-a no WhatsApp aberto.", true);
+              }
+            });
+          });
+        });
+
+        bagClearBtn.addEventListener("click", () => {
+          bagItems = [];
+          orderId = generateOrderId();
+          renderBagBadge();
+          renderBagDrawer();
+        });
+
+        function addActiveToBag() {
+          const list = getFiltered();
+          const p = list[activeIndex] || list[0];
+          if (!p) return;
+
+          const chosenColor = isProductCompatible(p, activeColorId) ? getColorObj(activeColorId) : getColorObj("black");
+          if (chosenColor.id !== activeColorId) {
+            activeColorId = chosenColor.id;
+            applySizeAndColorUI();
+            setPillContent(activeIndex);
+          }
+
+          const adjSnapshot = Object.assign({}, getPrintAdj(p.id));
+          const lineKey = p.id + "__" + chosenColor.id + "__" + activeSize;
+          const existing = bagItems.find((x) => x.key === lineKey);
+          let targetItem;
+          if (existing) {
+            existing.qty += 1;
+            existing.adj = adjSnapshot;
+            existing.previewUrl = null;
+            targetItem = existing;
+          } else {
+            targetItem = {
+              key: lineKey,
+              id: p.id,
+              title: p.title,
+              sub: p.sub,
+              colorId: chosenColor.id,
+              colorName: chosenColor.name,
+              size: activeSize,
+              price: UNIFORM_PRICE,
+              qty: 1,
+              adj: adjSnapshot,
+              previewUrl: null
+            };
+            bagItems.push(targetItem);
+          }
+
+          // Pre-render the real composite mockup photo in the background
+          ensureItemPreview(targetItem);
+
+          renderBagBadge();
+          if (!REDUCED_MOTION) {
+            bagBadge.animate(
+              [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }],
+              { duration: 220, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" }
+            );
+          }
+
+          addBtnLabel.textContent = "Adicionado";
+          if (addFeedbackTimer !== null) clearTimeout(addFeedbackTimer);
+          addFeedbackTimer = setTimeout(() => {
+            addBtnLabel.textContent = "Adicionar";
+          }, 1100);
+        }
+
+        addBtn.addEventListener("click", () => {
+          noteUserInput();
+          addActiveToBag();
+        });
+        shopBtn.addEventListener("click", () => {
+          noteUserInput();
+          addActiveToBag();
+        });
+        wordmark.addEventListener("click", (e) => {
+          e.preventDefault();
+          setSubFilter("all");
+        });
+
+        // Scroll wheel handling
+        let wheelAccum = 0;
+        let wheelDir = 0;
+        let wheelResetTimer = null;
+        let lastStepTime = 0;
+
+        window.addEventListener(
+          "wheel",
+          (e) => {
+            if (isOverlayOpen()) return;
+            e.preventDefault();
+            let delta = e.deltaY;
+            if (e.deltaMode === 1) delta *= 16;
+            else if (e.deltaMode === 2) delta *= window.innerHeight;
+            if (delta === 0) return;
+
+            const dir = delta > 0 ? 1 : -1;
+            if (dir !== wheelDir) {
+              wheelAccum = 0;
+              wheelDir = dir;
+            }
+            wheelAccum += delta;
+
+            if (wheelResetTimer !== null) clearTimeout(wheelResetTimer);
+            wheelResetTimer = setTimeout(() => {
+              wheelAccum = 0;
+              wheelDir = 0;
+            }, 250);
+
+            const now = performance.now();
+            if (Math.abs(wheelAccum) >= 50 && now - lastStepTime >= 140) {
+              lastStepTime = now;
+              wheelAccum = 0;
+              noteUserInput();
+              step(dir);
+            }
+          },
+          { passive: false }
+        );
+
+        // Pointer drag / swipe
+        let pointerStartX = 0;
+        let pointerStartY = 0;
+        let activePointerId = null;
+
+        hero.addEventListener("pointerdown", (e) => {
+          if (isOverlayOpen() || e.target.closest("button, a, .cart-pill, .collections-menu")) return;
+          activePointerId = e.pointerId;
+          pointerStartX = e.clientX;
+          pointerStartY = e.clientY;
+          isDragging = true;
+          suppressNextClick = false;
+          clearAutoplay();
+        });
+
+        function endPointer(e) {
+          if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+          const dx = e.clientX - pointerStartX;
+          const dy = e.clientY - pointerStartY;
+          isDragging = false;
+          activePointerId = null;
+
+          if (Math.hypot(dx, dy) > 40) {
+            suppressNextClick = true;
+            setTimeout(() => {
+              suppressNextClick = false;
+            }, 250);
+            noteUserInput();
+            if (Math.abs(dx) >= Math.abs(dy)) step(dx < 0 ? 1 : -1);
+            else step(dy < 0 ? 1 : -1);
+          } else {
+            scheduleAutoplay();
+          }
+        }
+
+        hero.addEventListener("pointerup", endPointer);
+        hero.addEventListener("pointercancel", () => {
+          isDragging = false;
+          activePointerId = null;
+          scheduleAutoplay();
+        });
+
+        // Keyboard controls
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            if (previewModal.classList.contains("open")) {
+              closePreviewModal();
+              return;
+            }
+            closeDrawers();
+            collectionsMenu.classList.remove("open");
+            collectionsBtn.setAttribute("aria-expanded", "false");
+            return;
+          }
+          if (isOverlayOpen()) return;
+          if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") {
+            e.preventDefault();
+            noteUserInput();
+            step(1);
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
+            e.preventDefault();
+            noteUserInput();
+            step(-1);
+          }
+        });
+
+        // Hover pause
+        [cartPill, shopBtn].forEach((el) => {
+          el.addEventListener("pointerenter", (e) => {
+            if (e.pointerType === "mouse") clearAutoplay();
+          });
+          el.addEventListener("pointerleave", (e) => {
+            if (e.pointerType === "mouse") scheduleAutoplay();
+          });
+        });
+        document.addEventListener("mouseleave", () => scheduleAutoplay());
+        window.addEventListener("blur", () => clearAutoplay());
+        window.addEventListener("focus", () => scheduleAutoplay());
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) clearAutoplay();
+          else scheduleAutoplay();
+        });
+
+        // Loading reveal tiles
+        function initReveal() {
+          if (REDUCED_MOTION) {
+            revealEl.remove();
+            revealDone = true;
+            return;
+          }
+
+          const cols = window.innerWidth < 820 ? 5 : 10;
+          const rows = window.innerWidth < 820 ? 9 : 6;
+          const count = cols * rows;
+          const tiles = [];
+
+          for (let i = 0; i < count; i++) {
+            const t = document.createElement("div");
+            t.className = "reveal-tile";
+            revealEl.appendChild(t);
+            tiles.push(t);
+          }
+
+          for (let i = tiles.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = tiles[i];
+            tiles[i] = tiles[j];
+            tiles[j] = tmp;
+          }
+
+          let started = false;
+          function startReveal() {
+            if (started) return;
+            started = true;
+
+            const startTime = performance.now();
+            let hiddenCount = 0;
+            const safetyTimer = setTimeout(finishReveal, 1000);
+
+            function finishReveal() {
+              if (revealDone) return;
+              revealDone = true;
+              clearTimeout(safetyTimer);
+              revealEl.remove();
+              scheduleAutoplay();
+            }
+
+            function tick(now) {
+              if (revealDone) return;
+              const elapsed = now - startTime;
+              const targetHidden = Math.min(count, Math.floor((elapsed / 600) * count));
+              while (hiddenCount < targetHidden) {
+                tiles[hiddenCount].style.visibility = "hidden";
+                hiddenCount++;
+              }
+              if (hiddenCount >= count) finishReveal();
+              else requestAnimationFrame(tick);
+            }
+
+            requestAnimationFrame(tick);
+          }
+
+          const failsafe = setTimeout(startReveal, 1500);
+          const onReady = () => {
+            clearTimeout(failsafe);
+            startReveal();
+          };
+
+          if (plateBase.complete && plateBase.naturalWidth > 0) {
+            if (typeof plateBase.decode === "function") plateBase.decode().catch(() => {}).finally(onReady);
+            else onReady();
+          } else {
+            plateBase.addEventListener("load", onReady, { once: true });
+            plateBase.addEventListener("error", onReady, { once: true });
+          }
+        }
+
+        function preloadSizeModels() {
+          SIZE_MODELS.forEach((m) => {
+            const im = new Image();
+            im.src = m.img;
+            if (m.colorPlates) {
+              Object.values(m.colorPlates).forEach((src) => {
+                if (src !== m.img) {
+                  const cp = new Image();
+                  cp.src = src;
+                }
+              });
+            }
+            const mk = new Image();
+            mk.src = m.mask;
+            const sh = new Image();
+            sh.src = m.shade;
+          });
+        }
+
+        async function hydrate() {
+          buildVariantControls();
+          buildPaperButtons();
+          applySizeAndColorUI();
+          updateCounts();
+          refreshCurrentViews();
+          initReveal();
+          preloadSizeModels();
+
+          try {
+            const [savedMeta, savedBase] = await Promise.all([
+              dbGet("catalogMeta"),
+              dbGet("baseShirt")
+            ]);
+
+            // Adjustments are temporary per editing session; clear any legacy persisted edits
+            dbDel("printAdjustments").catch(() => {});
+            resetActivePrintAdj();
+            applyPrintSettings();
+
+            if (savedBase) {
+              hasCustomBase = true;
+              plateBase.src = savedBase;
+              plateBase.classList.add("custom");
+              shirtTint.classList.remove("active");
+            }
+
+            if (Array.isArray(savedMeta) && savedMeta.length) {
+              const merged = savedMeta.map((m) => {
+                const bi = BUILTIN_ASSETS[m.id];
+                return Object.assign({}, m, {
+                  price: UNIFORM_PRICE,
+                  compat: m.compat || "all",
+                  printImg: bi ? bi.print : null,
+                  thumbImg: bi ? bi.thumb : null
+                });
+              });
+              INITIAL_PRODUCTS.forEach((initP) => {
+                if (!merged.some((m) => m.id === initP.id)) {
+                  const bi = BUILTIN_ASSETS[initP.id];
+                  merged.unshift(Object.assign({}, initP, {
+                    price: UNIFORM_PRICE,
+                    compat: initP.compat || "all",
+                    printImg: bi ? bi.print : null,
+                    thumbImg: bi ? bi.thumb : null
+                  }));
+                }
+              });
+              catalog = merged;
+            }
+
+            await Promise.all(
+              catalog.map(async (p) => {
+                const savedImg = await dbGet("img:" + p.id);
+                if (savedImg) {
+                  p.printImg = savedImg;
+                  p.thumbImg = savedImg;
+                }
+              })
+            );
+
+            catalog.sort((a, b) => Number(Boolean(b.printImg)) - Number(Boolean(a.printImg)));
+            updateCounts();
+            refreshCurrentViews();
+          } catch {
+            // Keep default models + extracted prints working cleanly
+          }
+        }
+
+        window.addEventListener("resize", computeLayout);
+
+        // Backend: produtos publicados no painel e registo dos pedidos
+        async function loadServerProducts() {
+          try {
+            const list = await (await fetch("/api/products")).json();
+            list.forEach((p) => catalog.push({ id: p.id, title: p.title, sub: p.sub, price: UNIFORM_PRICE, compat: "all", printImg: p.image, thumbImg: p.image }));
+            if (list.length) { updateCounts(); refreshCurrentViews(); }
+          } catch (_) {}
+        }
+        [waPrimaryBtn, waSecondaryBtn].forEach((btn) => btn.addEventListener("click", () => {
+          if (!bagItems.length) return;
+          fetch("/api/orders", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ code: orderId, items: bagItems.map(({ id, size, colorName, qty }) => ({ id, size, colorName, qty })) }) }).catch(() => {});
+        }));
+        hydrate().then(loadServerProducts);
+      })();
+    </script>
+  </body>
+</html>
